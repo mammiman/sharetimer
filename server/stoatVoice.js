@@ -1,5 +1,7 @@
+import { readFile } from 'node:fs/promises';
 import { formatTimer } from '../shared/timer.js';
 
+const alertPath = new URL('./stoat-alert.pcm', import.meta.url);
 const voiceHelp = '\nSesli kanal sohbetinde: `!timer join` ve `!timer leave`.';
 
 export { voiceHelp };
@@ -72,16 +74,12 @@ export function createVoiceCommands({ api, headers, getChannelRoom }) {
       await new Promise(resolve => setTimeout(resolve, 350));
       const rate = 48_000;
       const samples = 480;
-      const notes = [660, 880, 1047];
-      for (let frame = 0; frame < 180 && active === session; frame++) {
+      const clip = await readFile(alertPath);
+      const frameBytes = samples * Int16Array.BYTES_PER_ELEMENT;
+      for (let offset = 0; offset < clip.length && active === session; offset += frameBytes) {
         const pcm = new Int16Array(samples);
-        for (let i = 0; i < samples; i++) {
-          const t = (frame * samples + i) / rate;
-          const note = t % 0.5;
-          if (t >= 1.5 || note >= 0.36) continue;
-          const envelope = Math.min(1, note * 50, (0.36 - note) * 12);
-          pcm[i] = Math.round(11_000 * envelope * Math.sin(2 * Math.PI * notes[Math.floor(t / 0.5)] * t));
-        }
+        const limit = Math.min(samples, (clip.length - offset) / 2);
+        for (let i = 0; i < limit; i++) pcm[i] = clip.readInt16LE(offset + i * 2);
         await source.captureFrame(new AudioFrame(pcm, rate, 1, samples));
       }
       await source.waitForPlayout();
