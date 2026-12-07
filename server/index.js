@@ -71,14 +71,26 @@ function signal(state, at) {
   state.signal = { id: randomBytes(8).toString('hex'), at };
 }
 
-function finish(room, at) {
-  room.state.timer.value = 0;
-  room.state.timer.startedAt = null;
-  signal(room.state, at);
-  publish(room);
-  stoatBot?.finish(room.state.id).catch(() => {});
+function loadRundownItem(state, item, startedAt = null) {
+  state.activeItem = item.id;
+  state.timer = initialTimer('down', item.duration);
+  state.timer.startedAt = startedAt;
 }
 
+function finish(room, at, advance = true) {
+  const { state } = room;
+  const index = state.rundown.findIndex(item => item.id === state.activeItem);
+  const next = advance && index >= 0 ? state.rundown[index + 1] : null;
+  if (next) loadRundownItem(state, next, at);
+  else {
+    state.timer.value = 0;
+    state.timer.startedAt = null;
+  }
+  signal(state, at);
+  schedule(room);
+  publish(room);
+  stoatBot?.finish(state.id).catch(() => {});
+}
 function schedule(room) {
   clearTimeout(room.timeout);
   const { timer } = room.state;
@@ -149,13 +161,17 @@ const commands = {
     if (index < 0 || target < 0 || target >= state.rundown.length) return;
     [state.rundown[index], state.rundown[target]] = [state.rundown[target], state.rundown[index]];
   },
+  'rundown:start'(state, _, now) {
+    const first = state.rundown[0];
+    if (!first) throw Error('Sıraya en az bir zamanlayıcı ekleyin.');
+    loadRundownItem(state, first, now);
+    state.signal = null;
+  },
   'rundown:select'(state, data, now) {
     const item = state.rundown.find(entry => entry.id === data.id);
     if (!item) throw Error('Sıra öğesi bulunamadı.');
     if (data.start === true && state.plan !== 'pro') throw Error('Hızlı geçiş Pro özelliğidir.');
-    state.activeItem = item.id;
-    state.timer = initialTimer('down', item.duration);
-    if (data.start === true) state.timer.startedAt = now;
+    loadRundownItem(state, item, data.start === true ? now : null);
     state.signal = null;
   },
 };
@@ -166,10 +182,13 @@ function applyCommand(room, event, data = {}) {
   if (timer.mode === 'down' && timer.startedAt !== null && timer.startedAt + timer.value <= now) {
     finish(room, timer.startedAt + timer.value);
   }
-  const priorValue = timerValue(room.state.timer, now);
+  const current = room.state.timer;
+  const priorValue = timerValue(current, now);
+  const wasRunning = current.startedAt !== null;
   commands[event](room.state, data ?? {}, now);
-  if (event === 'timer:adjust' && timer.mode === 'down' && priorValue > 0 && timer.value === 0) {
-    stoatBot?.finish(room.state.id).catch(() => {});
+  if (event === 'timer:adjust' && current.mode === 'down' && priorValue > 0 && current.value === 0) {
+    finish(room, now, wasRunning);
+    return;
   }
   schedule(room);
   publish(room);

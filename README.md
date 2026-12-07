@@ -20,6 +20,7 @@ Kayıt gerektirmeyen senkronize zamanlayıcı. React/Vite ön yüzü ve Express/
 | `timer:configure` | `{mode, duration}` |
 | `message:send` | `{text, large, flash}`, boş metin mevcut mesajı temizler |
 | `appearance:update` | `{theme, bg, fg, progress, output}` |
+| `rundown:start` | Boş nesne. İlk öğeyi başlatır. |
 | `rundown:add`, `rundown:remove`, `rundown:move`, `rundown:select` | Sırasıyla `{name,duration}`, `{id}`, `{id,direction}`, `{id,start?}` |
 
 Değişiklikler için sunucu onayı `{ok:true}` veya `{error}` döner. `POST /api/rooms` odayı oluşturur. `GET /api/rooms/code/:code` izleyici kimliğini bulur. Yönetici anahtarı oluşturulduğu tarayıcıda saklanır.
@@ -34,7 +35,7 @@ Değişiklikler için sunucu onayı `{ok:true}` veya `{error}` döner. `POST /ap
 
 Diğer cihazlar için erişilebilir bir sunucu adresi kullan. OBS'de izleyici bağlantısını Browser Source olarak ekle. Zoom, Meet ve YouTube Live için izleyici ekranını paylaş veya OBS sahnesine al.
 
-Odalar tek sunucu işleminde bellekte tutulur. Sunucu yeniden başlatıldığında veya oda 24 saat kullanılmadığında oda durumu silinir. Yönetici sıralamayı ücretsiz planda hazırlayıp öğeleri tek tek yükleyebilir. Pro hızlı geçişi etkinleştirmek için sunucuda `PRO_ACCESS_TOKEN` tanımla ve oda oluştururken aynı anahtarı gir.
+Odalar tek sunucu işleminde bellekte tutulur. Sunucu yeniden başlatıldığında veya oda 24 saat kullanılmadığında oda durumu silinir. Yönetici Sırayı başlat düğmesiyle zamanlayıcıları otomatik olarak art arda çalıştırabilir. Son öğe bittiğinde sıra durur. Pro hızlı geçişi etkinleştirmek için sunucuda `PRO_ACCESS_TOKEN` tanımla ve oda oluştururken aynı anahtarı gir.
 
 ## Stoat botu
 

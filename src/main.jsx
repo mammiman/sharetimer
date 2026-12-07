@@ -298,8 +298,9 @@ function Rundown({ room }) {
   const { rundown, plan, activeItem } = room.state;
   return <Panel icon={ListOrdered} title="Zamanlayıcı sırası">
     {rundown.length === 0 && <p className="muted">Etkinliğiniz için sayaçlar ekleyin.</p>}
+    {rundown.length > 0 && <button className="primary" onClick={() => room.send('rundown:start')}><Play size={17}/> Sırayı başlat</button>}
     <ul className="rundown">
-      {rundown.map((item, index) => <li key={item.id} className={activeItem === item.id ? 'selected' : ''}>
+      {rundown.map((item, index) => <li key={item.id} aria-current={activeItem === item.id ? 'step' : undefined} className={activeItem === item.id ? 'selected' : ''}>
         <div><strong>{item.name}</strong><span>{formatTimer({ mode: 'down', value: item.duration, startedAt: null }, 0)}</span></div>
         <div className="button-row">
           <button onClick={() => room.send('rundown:select', { id: item.id, start: plan === 'pro' })}>{plan === 'pro' ? 'Geç ve başlat' : 'Yükle'}</button>
