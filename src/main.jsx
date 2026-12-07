@@ -1,0 +1,363 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import {
+  AudioLines, ChevronDown, ChevronUp, Clipboard, Clock3, Expand, Eye,
+  Link, ListOrdered, Maximize, MessageSquare, Monitor, Pause, Play, Plus,
+  RotateCcw, Share2, SlidersHorizontal, Timer, Trash2, Volume2, X, Zap,
+} from 'lucide-react';
+import QRCode from 'qrcode';
+import { formatTimer, themes, timerValue } from '../shared/timer.js';
+import { useClock, useRoom } from './useRoom.js';
+import './style.css';
+
+const themeNames = ['Gece', 'Lavanta', 'Kar', 'Mercan', 'Okyanus', 'Orman', 'Kehribar', 'Neon', 'Arduvaz', 'Gece mavisi', 'Pembe'];
+const tokenKey = id => 'sharetimer:controller:' + id;
+const modes = { down: 'Geri sayım', up: 'İleri sayım', clock: 'Güncel saat' };
+
+async function request(path, options) {
+  const response = await fetch('/api' + path, options);
+  const data = await response.json();
+  if (!response.ok) throw Error(data.error ?? 'İşlem tamamlanamadı.');
+  return data;
+}
+
+function Brand() {
+  return <a className="brand" href="/"><span><Timer size={21}/></span>ShareTimer</a>;
+}
+
+function Modal({ title, close, children }) {
+  const dialog = useRef(null);
+  useEffect(() => { dialog.current.showModal(); }, []);
+  return <dialog ref={dialog} onCancel={close} onClick={event => { if (event.target === dialog.current) close(); }}>
+    <div className="dialog-body">
+      <div className="section-head"><h2>{title}</h2><button className="icon" aria-label="Kapat" onClick={close}><X size={20}/></button></div>
+      {children}
+    </div>
+  </dialog>;
+}
+
+function JoinForm({ initial = '' }) {
+  const [code, setCode] = useState(initial);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function join(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const { id } = await request('/rooms/code/' + code);
+      location.assign('/viewer/' + id);
+    } catch (failure) {
+      setError(failure.message);
+      setBusy(false);
+    }
+  }
+  return <form className="stack" onSubmit={join}>
+    <label>6 haneli oda kodu<input autoFocus inputMode="numeric" autoComplete="off" required pattern="[0-9]{6}" maxLength={6} placeholder="000000" value={code} onChange={event => setCode(event.target.value.replace(/\D/g, ''))}/></label>
+    {error && <p role="alert" className="error">{error}</p>}
+    <button className="primary" disabled={busy}>Odaya katıl</button>
+  </form>;
+}
+
+function Demo() {
+  const [timer, setTimer] = useState({ mode: 'down', duration: 300_000, value: 300_000, startedAt: null });
+  const now = useClock(null, timer.startedAt !== null);
+  const value = timerValue(timer, now);
+  const running = timer.startedAt !== null && value > 0;
+  const digits = formatTimer(timer, now);
+  return <div className="demo">
+    <div className="demo-pane">
+      <div className="demo-label"><SlidersHorizontal size={15}/> Yönetici</div>
+      <div className="demo-digits">{digits}</div>
+      <div className="demo-controls">
+        <button className="primary" onClick={() => {
+          const time = Date.now();
+          setTimer({ ...timer, value: running ? timerValue(timer, time) : value || timer.duration, startedAt: running ? null : time });
+        }}>{running ? <Pause size={16}/> : <Play size={16}/>} {running ? 'Duraklat' : 'Başlat'}</button>
+        <button className="icon" aria-label="Sıfırla" onClick={() => setTimer({ ...timer, startedAt: null, value: timer.duration })}><RotateCcw size={17}/></button>
+      </div>
+    </div>
+    <div className="demo-pane demo-view">
+      <div className="demo-label"><Eye size={16}/> İzleyici <span className="live"><i/> Canlı</span></div>
+      <div className="demo-digits">{digits}</div>
+      <progress aria-label="Kalan süre" max={timer.duration} value={value}/>
+    </div>
+  </div>;
+}
+
+function Landing() {
+  const [join, setJoin] = useState(false);
+  const [proKey, setProKey] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function create(accessKey = '') {
+    setBusy(true);
+    setError('');
+    try {
+      const room = await request('/rooms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ proKey: accessKey }) });
+      localStorage.setItem(tokenKey(room.id), room.controllerToken);
+      location.assign('/controller/' + room.id);
+    } catch (failure) {
+      setError(failure.message);
+      setBusy(false);
+    }
+  }
+  const features = [
+    [Zap, 'Gerçek zamanlı senkron', 'Süre, her ekranda aynı anda akar.'],
+    [Link, 'Anında paylaşım', 'Bağlantı, QR kod veya altı haneli kodla katılın.'],
+    [AudioLines, 'Sesli uyarılar', 'Sayaç bittiğinde tüm izleyicilere sesli bildirim.'],
+    [MessageSquare, 'Canlı mesajlar', 'Sahne notlarını ve uyarıları anında iletin.'],
+  ];
+  return <>
+    <header className="top wrap"><Brand/><button onClick={() => setJoin(true)}>Odaya katıl</button></header>
+    <main className="wrap landing">
+      <section className="hero">
+        <div className="live hero-tag"><i/> Canlı etkinlik zamanlayıcısı</div>
+        <h1>Tek zamanlayıcı,<br/><em>herkes senkronize.</em></h1>
+        <p>Sunumları, yayınları ve etkinlikleri aynı tempoda tutun. Zamanlayıcınızı oluşturun ve tek bağlantıyla paylaşın.</p>
+        <div className="hero-actions"><button className="primary" disabled={busy} onClick={() => create()}><Plus size={19}/> Ücretsiz zamanlayıcı oluştur</button><button onClick={() => setJoin(true)}>Kod ile katıl</button></div>
+        {error && <p role="alert" className="error">{error}</p>}
+      </section>
+      <section aria-label="Etkileşimli canlı önizleme"><Demo/></section>
+      <section className="integrations" aria-label="Uyumlu platformlar"><Monitor size={17}/><b>OBS Studio</b><b>Zoom</b><b>Google Meet</b><b>YouTube Live</b></section>
+      <section className="features">{features.map(([Icon, title, description]) => <article key={title}><Icon size={21}/><h2>{title}</h2><p>{description}</p></article>)}</section>
+      <footer><Brand/><details><summary>Pro erişimi</summary><form className="stack" onSubmit={event => { event.preventDefault(); create(proKey); }}><label>Pro anahtarı<input type="password" required value={proKey} onChange={event => setProKey(event.target.value)}/></label><button disabled={busy}>Pro oda oluştur</button></form></details></footer>
+    </main>
+    {join && <Modal title="Odaya katıl" close={() => setJoin(false)}><JoinForm/></Modal>}
+  </>;
+}
+
+function Status({ room }) {
+  return <span className={'status ' + (room.online ? 'ok' : '')}><i/>{room.online ? 'Bağlı' + (room.latency === null ? '' : ' • ' + room.latency + ' ms') : 'Bağlantı bekleniyor'}</span>;
+}
+
+function ClockDisplay({ room }) {
+  const { timer, appearance } = room.state;
+  const now = useClock(room.clock, timer.startedAt !== null || timer.mode === 'clock');
+  const [flash, setFlash] = useState(false);
+  const [audioEnabled, setAudioEnabled] = useState(false);
+  const audio = useRef(null);
+  const seen = useRef(new Set());
+  const flashTimeout = useRef(null);
+  const { signal } = room.state;
+  const endAt = timer.mode === 'down' && timer.startedAt !== null ? timer.startedAt + timer.value : null;
+
+  async function enableAudio() {
+    const AudioConstructor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioConstructor) return;
+    audio.current ??= new AudioConstructor();
+    try {
+      await audio.current.resume();
+      setAudioEnabled(true);
+    } catch {
+      setAudioEnabled(false);
+    }
+  }
+
+  useEffect(() => () => {
+    clearTimeout(flashTimeout.current);
+    audio.current?.close().catch(() => {});
+  }, []);
+
+  const countdownNear = endAt !== null && now >= endAt - 950;
+  useEffect(() => {
+    const schedule = at => {
+      if (at === null || at === undefined || seen.current.has(at)) return;
+      const delay = at - (performance.now() + room.clock.current.offset);
+      if (delay < -1500) return;
+      return setTimeout(() => {
+        if (seen.current.has(at)) return;
+        seen.current.add(at);
+        if (seen.current.size > 40) seen.current.delete(seen.current.values().next().value);
+        clearTimeout(flashTimeout.current);
+        setFlash(true);
+        flashTimeout.current = setTimeout(() => setFlash(false), 850);
+        const context = audio.current;
+        if (context?.state !== 'running') return;
+        const tone = context.createOscillator();
+        const volume = context.createGain();
+        tone.frequency.value = 740;
+        volume.gain.setValueAtTime(0.15, context.currentTime);
+        volume.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.42);
+        tone.connect(volume).connect(context.destination);
+        tone.start();
+        tone.stop(context.currentTime + 0.44);
+      }, Math.max(0, delay));
+    };
+    const cue = schedule(signal?.at);
+    const countdown = countdownNear ? schedule(endAt) : undefined;
+    return () => {
+      clearTimeout(cue);
+      clearTimeout(countdown);
+    };
+  }, [signal?.at, endAt, countdownNear, room.clock]);
+  const [bg, fg] = themes[appearance.theme];
+  const background = appearance.output === 'transparent' ? 'transparent' : appearance.output === 'chroma' ? '#00ff00' : appearance.bg || bg;
+  return <main className={'viewer ' + (flash ? 'flash' : '')} style={{ '--viewer-bg': background, '--viewer-fg': appearance.fg || fg }}>
+    <div className="viewer-content">
+      <div className="viewer-digits" style={{ '--digits': formatTimer(timer, now).length }}>{formatTimer(timer, now)}</div>
+      {appearance.progress && timer.mode !== 'clock' && <progress aria-label="Zamanlayıcı ilerlemesi" max={timer.duration} value={timerValue(timer, now)}/>}
+      {room.state.message && <p role="status" className={room.state.message.large ? 'cue large' : 'cue'}>{room.state.message.text}</p>}
+    </div>
+    <div className="viewer-bar"><Status room={room}/><div className="button-row">
+      <button onClick={enableAudio} disabled={audioEnabled}><Volume2 size={17}/> {audioEnabled ? 'Ses açık' : 'Sesi aç'}</button>
+      <button className="icon" aria-label="Tam ekran" onClick={() => {
+        const change = document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.();
+        change?.catch(() => {});
+      }}><Maximize size={18}/></button>
+    </div></div>
+  </main>;
+}
+
+function Share({ state, close }) {
+  const url = location.origin + '/viewer/' + state.id;
+  const [qr, setQr] = useState('');
+  const [notice, setNotice] = useState('');
+  useEffect(() => {
+    let alive = true;
+    QRCode.toDataURL(url, { width: 208, margin: 2 }).then(image => {
+      if (alive) setQr(image);
+    }).catch(() => { if (alive) setNotice('QR kod oluşturulamadı.'); });
+    return () => { alive = false; };
+  }, [url]);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setNotice('Bağlantı kopyalandı.');
+    } catch {
+      const input = document.querySelector('#viewer-link');
+      input.select();
+      setNotice(document.execCommand('copy') ? 'Bağlantı kopyalandı.' : 'Bağlantıyı seçili alandan kopyalayın.');
+    }
+  }
+  return <Modal title="Odayı paylaş" close={close}><div className="share-body">
+    {qr && <img src={qr} alt="İzleyici bağlantısı QR kodu" width="180" height="180"/>}
+    <div><span className="muted">Oda kodu</span><div className="room-code">{state.code}</div></div>
+    <label>İzleyici bağlantısı<input id="viewer-link" value={url} readOnly onFocus={event => event.target.select()}/></label>
+    <button className="primary" onClick={copy}><Clipboard size={17}/> Bağlantıyı kopyala</button>
+    {notice && <p role="status">{notice}</p>}
+  </div></Modal>;
+}
+
+function Panel({ icon: Icon, title, children }) {
+  return <section className="panel"><h2><Icon size={19}/> {title}</h2>{children}</section>;
+}
+
+function TimerControls({ room }) {
+  const { timer } = room.state;
+  const now = useClock(room.clock, timer.startedAt !== null || timer.mode === 'clock');
+  const running = timer.startedAt !== null;
+  return <Panel icon={Timer} title="Zamanlayıcı">
+    <div className="control-digits">{formatTimer(timer, now)}</div>
+    <div className="button-row timer-actions">
+      <button className="primary" disabled={timer.mode === 'clock'} onClick={() => room.send(running ? 'timer:pause' : 'timer:start')}>{running ? <Pause size={18}/> : <Play size={18}/>} {running ? 'Duraklat' : 'Başlat'}</button>
+      <button onClick={() => room.send('timer:reset')}><RotateCcw size={17}/> Sıfırla</button>
+    </div>
+    <div className="adjust">{[-60, -10, 10, 60].map(delta => <button key={delta} disabled={timer.mode === 'clock'} onClick={() => room.send('timer:adjust', { delta: delta * 1000 })}>{delta < 0 ? '−' : '+'}{Math.abs(delta) === 60 ? '1 dk' : '10 sn'}</button>)}</div>
+    <form className="inline-form" key={timer.mode + timer.duration} onSubmit={event => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      room.send('timer:configure', { mode: data.get('mode'), duration: Math.round(Number(data.get('duration')) * 1000) });
+    }}>
+      <label>Mod<select name="mode" defaultValue={timer.mode}>{Object.entries(modes).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+      <label>Süre (sn)<input name="duration" type="number" min="1" max="86400" defaultValue={timer.duration / 1000} required/></label>
+      <button>Uygula</button>
+    </form>
+  </Panel>;
+}
+
+function CueControls({ room }) {
+  const [text, setText] = useState('');
+  const [large, setLarge] = useState(false);
+  const [flash, setFlash] = useState(false);
+  return <Panel icon={MessageSquare} title="Canlı mesaj">
+    <form className="stack" onSubmit={event => { event.preventDefault(); room.send('message:send', { text, large, flash }); }}>
+      <label>İzleyici mesajı<textarea maxLength={200} placeholder="Örn. Son konuşmacı hazır olsun." value={text} onChange={event => setText(event.target.value)}/></label>
+      <div className="button-row"><label className="check"><input type="checkbox" checked={large} onChange={event => setLarge(event.target.checked)}/> Büyük metin</label><label className="check"><input type="checkbox" checked={flash} onChange={event => setFlash(event.target.checked)}/> Ekran flaşı ve ses</label></div>
+      <div className="button-row"><button className="primary" disabled={!text.trim() && !flash}>Gönder</button><button type="button" onClick={() => { setText(''); room.send('message:send', { text: '' }); }}>Temizle</button></div>
+    </form>
+  </Panel>;
+}
+
+function Appearance({ room }) {
+  const appearance = room.state.appearance;
+  const [draft, setDraft] = useState(appearance);
+  const [bg, fg] = themes[draft.theme];
+  const update = (key, value) => setDraft(previous => ({ ...previous, [key]: value }));
+  return <Panel icon={SlidersHorizontal} title="Görünüm"><form className="stack" onSubmit={event => { event.preventDefault(); room.send('appearance:update', draft); }}>
+    <div className="inline-form"><label>Tema<select value={draft.theme} onChange={event => setDraft({ ...draft, theme: event.target.value, bg: '', fg: '' })}>{Object.keys(themes).map((theme, index) => <option key={theme} value={theme}>{themeNames[index]}</option>)}</select></label>
+    <label>Arka plan<input type="color" value={draft.bg || bg} onChange={event => update('bg', event.target.value)}/></label>
+    <label>Yazı<input type="color" value={draft.fg || fg} onChange={event => update('fg', event.target.value)}/></label></div>
+    <label>Çıkış<select value={draft.output} onChange={event => update('output', event.target.value)}><option value="normal">Normal</option><option value="transparent">OBS • Şeffaf</option><option value="chroma">OBS • Yeşil perde</option></select></label>
+    <label className="check"><input type="checkbox" checked={draft.progress} onChange={event => update('progress', event.target.checked)}/> İlerleme çubuğu</label>
+    <button>Görünümü uygula</button>
+  </form></Panel>;
+}
+
+function Rundown({ room }) {
+  const { rundown, plan, activeItem } = room.state;
+  return <Panel icon={ListOrdered} title="Zamanlayıcı sırası">
+    {rundown.length === 0 && <p className="muted">Etkinliğiniz için sayaçlar ekleyin.</p>}
+    <ul className="rundown">
+      {rundown.map((item, index) => <li key={item.id} className={activeItem === item.id ? 'selected' : ''}>
+        <div><strong>{item.name}</strong><span>{formatTimer({ mode: 'down', value: item.duration, startedAt: null }, 0)}</span></div>
+        <div className="button-row">
+          <button onClick={() => room.send('rundown:select', { id: item.id, start: plan === 'pro' })}>{plan === 'pro' ? 'Geç ve başlat' : 'Yükle'}</button>
+          <button className="icon" disabled={index === 0} aria-label="Yukarı taşı" onClick={() => room.send('rundown:move', { id: item.id, direction: -1 })}><ChevronUp size={17}/></button>
+          <button className="icon" disabled={index === rundown.length - 1} aria-label="Aşağı taşı" onClick={() => room.send('rundown:move', { id: item.id, direction: 1 })}><ChevronDown size={17}/></button>
+          <button className="icon" aria-label="Sil" onClick={() => room.send('rundown:remove', { id: item.id })}><Trash2 size={16}/></button>
+        </div>
+      </li>)}
+    </ul>
+    <form className="inline-form" onSubmit={event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      room.send('rundown:add', { name: data.get('name'), duration: Number(data.get('duration')) * 1000 });
+      form.reset();
+    }}>
+      <label>Başlık<input name="name" placeholder="Açılış konuşması" maxLength={80} required/></label>
+      <label>Süre (sn)<input name="duration" type="number" min="1" max="86400" defaultValue="300" required/></label>
+      <button><Plus size={17}/> Ekle</button>
+    </form>
+  </Panel>;
+}
+
+function Controller({ room }) {
+  const [share, setShare] = useState(false);
+  return <div className="wrap workspace">
+    <header className="top"><Brand/><Status room={room}/></header>
+    <div className="workspace-head"><div><div className="muted">Oda {room.state.code} · {room.state.plan === 'pro' ? 'Pro' : 'Ücretsiz'}</div><h1>Kontrol paneli</h1></div><div className="button-row"><a className="button" href={'/viewer/' + room.state.id} target="_blank" rel="noreferrer"><Expand size={17}/> İzleyici</a><button className="primary" onClick={() => setShare(true)}><Share2 size={17}/> Paylaş</button></div></div>
+    {room.error && <p role="alert" className="error">{room.error}</p>}
+    {room.controller ? <fieldset disabled={!room.online} className="controller-grid">
+      <div className="stack"><TimerControls room={room}/><Rundown room={room}/></div>
+      <div className="stack"><CueControls room={room}/><Appearance room={room}/></div>
+    </fieldset> : <p role="alert" className="error">Bu odayı yönetmek için odayı oluşturduğunuz tarayıcıyı kullanın.</p>}
+    {share && <Share state={room.state} close={() => setShare(false)}/>}
+  </div>;
+}
+
+function RoomPage({ id, control }) {
+  const room = useRoom(id, control ? localStorage.getItem(tokenKey(id)) : undefined);
+  if (room.state) return control ? <Controller room={room}/> : <ClockDisplay room={room}/>;
+  return <main className="center"><Brand/><p role="status">{room.error || 'Odaya bağlanılıyor…'}</p></main>;
+}
+
+function OpenCode({ code }) {
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let alive = true;
+    request('/rooms/code/' + code).then(({ id }) => {
+      if (alive) location.replace('/viewer/' + id);
+    }).catch(failure => { if (alive) setError(failure.message); });
+    return () => { alive = false; };
+  }, [code]);
+  return <main className="center"><Brand/><p role="status">{error || 'Oda açılıyor…'}</p>{error && <JoinForm initial={code}/>}</main>;
+}
+
+const path = location.pathname.split('/').filter(Boolean);
+let page = <main className="center"><Brand/><p>Sayfa bulunamadı.</p><a className="button" href="/">Ana sayfa</a></main>;
+if (!path.length) page = <Landing/>;
+if (path.length === 2 && ['viewer', 'controller'].includes(path[0])) page = <RoomPage id={path[1]} control={path[0] === 'controller'}/>;
+if (path.length === 1 && /^\d{6}$/.test(path[0])) page = <OpenCode code={path[0]}/>;
+createRoot(document.getElementById('root')).render(page);
