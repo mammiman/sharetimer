@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { createPortal } from 'react-dom';
 import {
   AudioLines, ChevronDown, ChevronUp, Clipboard, Clock3, Expand, Eye,
   Link, ListOrdered, Maximize, MessageSquare, Monitor, Pause, Play, Plus,
@@ -131,7 +132,19 @@ function Status({ room }) {
   return <span className={'status ' + (room.online ? 'ok' : '')}><i/>{room.online ? 'Bağlı' + (room.latency === null ? '' : ' • ' + room.latency + ' ms') : 'Bağlantı bekleniyor'}</span>;
 }
 
-function ClockDisplay({ room }) {
+function OverlayLink({ id, compact = false }) {
+  const href = '/overlay/' + id;
+  return <a className={compact ? 'button icon' : 'button'} href={href} target="_blank" rel="noreferrer"
+    aria-label="Mini sayaç aç" onClick={event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const popup = window.open(href, '_blank', 'popup,width=420,height=230');
+      if (!popup) return;
+      popup.opener = null;
+      event.preventDefault();
+    }}><Monitor size={17}/>{compact ? '' : 'Mini sayaç'}</a>;
+}
+
+function ClockDisplay({ room, overlay }) {
   const { timer, appearance } = room.state;
   const now = useClock(room.clock, timer.startedAt !== null || timer.mode === 'clock');
   const [flash, setFlash] = useState(false);
@@ -141,6 +154,32 @@ function ClockDisplay({ room }) {
   const flashTimeout = useRef(null);
   const { signal } = room.state;
   const endAt = timer.mode === 'down' && timer.startedAt !== null ? timer.startedAt + timer.value : null;
+
+  const [pip, setPip] = useState(null);
+  const [pipError, setPipError] = useState('');
+  const pipWindow = useRef(null);
+
+  async function pinOverlay() {
+    try {
+      const pinned = await window.documentPictureInPicture.requestWindow({ width: 420, height: 230 });
+      pipWindow.current = pinned;
+      pinned.document.title = 'ShareTimer · Mini sayaç';
+      pinned.document.documentElement.lang = 'tr';
+      for (const sheet of document.querySelectorAll('style, link[rel="stylesheet"]')) {
+        const copy = pinned.document.importNode(sheet, true);
+        if (sheet instanceof HTMLLinkElement) copy.href = sheet.href;
+        pinned.document.head.append(copy);
+      }
+      pinned.addEventListener('pagehide', () => {
+        pipWindow.current = null;
+        setPip(null);
+      }, { once: true });
+      setPipError('');
+      setPip(pinned.document.body);
+    } catch {
+      setPipError('Üstte sabitleme açılamadı.');
+    }
+  }
 
   async function enableAudio() {
     const AudioConstructor = window.AudioContext || window.webkitAudioContext;
@@ -156,6 +195,7 @@ function ClockDisplay({ room }) {
 
   useEffect(() => () => {
     clearTimeout(flashTimeout.current);
+    pipWindow.current?.close();
     audio.current?.close().catch(() => {});
   }, []);
 
@@ -193,20 +233,28 @@ function ClockDisplay({ room }) {
   }, [signal?.at, endAt, countdownNear, room.clock]);
   const [bg, fg] = themes[appearance.theme];
   const background = appearance.output === 'transparent' ? 'transparent' : appearance.output === 'chroma' ? '#00ff00' : appearance.bg || bg;
-  return <main className={'viewer ' + (flash ? 'flash' : '')} style={{ '--viewer-bg': background, '--viewer-fg': appearance.fg || fg }}>
+  const screen = <main className={'viewer ' + (overlay ? 'mini-viewer ' : '') + (flash ? 'flash' : '')} style={{ '--viewer-bg': background, '--viewer-fg': appearance.fg || fg }}>
     <div className="viewer-content">
       <div className="viewer-digits" style={{ '--digits': formatTimer(timer, now).length }}>{formatTimer(timer, now)}</div>
       {appearance.progress && timer.mode !== 'clock' && <progress aria-label="Zamanlayıcı ilerlemesi" max={timer.duration} value={timerValue(timer, now)}/>}
       {room.state.message && <p role="status" className={room.state.message.large ? 'cue large' : 'cue'}>{room.state.message.text}</p>}
     </div>
     <div className="viewer-bar"><Status room={room}/><div className="button-row">
+      {!overlay && <OverlayLink id={room.state.id} compact/>}
+      {overlay && window.documentPictureInPicture && !pip && <button onClick={pinOverlay}><Monitor size={16}/> Üstte tut</button>}
       <button onClick={enableAudio} disabled={audioEnabled}><Volume2 size={17}/> {audioEnabled ? 'Ses açık' : 'Sesi aç'}</button>
-      <button className="icon" aria-label="Tam ekran" onClick={() => {
+      {!overlay && <button className="icon" aria-label="Tam ekran" onClick={() => {
         const change = document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.();
         change?.catch(() => {});
-      }}><Maximize size={18}/></button>
+      }}><Maximize size={18}/></button>}
     </div></div>
+    {pipError && <p role="alert" className="pip-error">{pipError}</p>}
   </main>;
+
+  return pip ? <>
+    <main className="center"><button onClick={() => pipWindow.current?.close()}>Mini sayacı bu pencereye al</button></main>
+    {createPortal(screen, pip)}
+  </> : screen;
 }
 
 function Share({ state, close }) {
@@ -405,7 +453,7 @@ function Controller({ room }) {
   const [share, setShare] = useState(false);
   return <div className="wrap workspace">
     <header className="top"><Brand/><Status room={room}/></header>
-    <div className="workspace-head"><div><div className="muted">Oda {room.state.code} · {room.state.plan === 'pro' ? 'Pro' : 'Ücretsiz'}</div><h1>Kontrol paneli</h1></div><div className="button-row"><a className="button" href={'/viewer/' + room.state.id} target="_blank" rel="noreferrer"><Expand size={17}/> İzleyici</a><button className="primary" onClick={() => setShare(true)}><Share2 size={17}/> Paylaş</button></div></div>
+    <div className="workspace-head"><div><div className="muted">Oda {room.state.code} · {room.state.plan === 'pro' ? 'Pro' : 'Ücretsiz'}</div><h1>Kontrol paneli</h1></div><div className="button-row"><a className="button" href={'/viewer/' + room.state.id} target="_blank" rel="noreferrer"><Expand size={17}/> İzleyici</a><OverlayLink id={room.state.id}/><button className="primary" onClick={() => setShare(true)}><Share2 size={17}/> Paylaş</button></div></div>
     {room.error && <p role="alert" className="error">{room.error}</p>}
     {room.controller ? <fieldset disabled={!room.online} className="controller-grid">
       <div className="stack"><TimerControls room={room}/><Rundown room={room}/></div>
@@ -415,9 +463,9 @@ function Controller({ room }) {
   </div>;
 }
 
-function RoomPage({ id, control }) {
+function RoomPage({ id, control, overlay }) {
   const room = useRoom(id, control ? localStorage.getItem(tokenKey(id)) : undefined);
-  if (room.state) return control ? <Controller room={room}/> : <ClockDisplay room={room}/>;
+  if (room.state) return control ? <Controller room={room}/> : <ClockDisplay room={room} overlay={overlay}/>;
   return <main className="center"><Brand/><p role="status">{room.error || 'Odaya bağlanılıyor…'}</p></main>;
 }
 
@@ -436,6 +484,6 @@ function OpenCode({ code }) {
 const path = location.pathname.split('/').filter(Boolean);
 let page = <main className="center"><Brand/><p>Sayfa bulunamadı.</p><a className="button" href="/">Ana sayfa</a></main>;
 if (!path.length) page = <Landing/>;
-if (path.length === 2 && ['viewer', 'controller'].includes(path[0])) page = <RoomPage id={path[1]} control={path[0] === 'controller'}/>;
+if (path.length === 2 && ['viewer', 'controller', 'overlay'].includes(path[0])) page = <RoomPage id={path[1]} control={path[0] === 'controller'} overlay={path[0] === 'overlay'}/>;
 if (path.length === 1 && /^\d{6}$/.test(path[0])) page = <OpenCode code={path[0]}/>;
 createRoot(document.getElementById('root')).render(page);

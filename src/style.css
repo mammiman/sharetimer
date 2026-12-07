@@ -106,3 +106,12 @@ dialog::backdrop{background:#08050bd1}
 @media(max-width:460px){.wrap{width:calc(100% - 24px)}.top{padding:12px 0}.demo-pane,.panel,.features article{padding:12px}.demo-label{gap:4px;font-size:.8rem}.demo-label .live{font-size:0}.hero-actions>*{width:100%}.hero h1{margin:18px 0}.viewer-bar{padding:8px}.viewer-bar button{padding-inline:7px}.brand{font-size:20px}}
 
 @media(max-width:460px){.duration-form{grid-template-columns:minmax(0,1fr) auto}.duration-form>.duration-fields{grid-row:2;grid-column:1}.duration-form>button{grid-row:2;grid-column:2}}
+
+.mini-viewer{padding:12px 10px 52px}
+.mini-viewer .viewer-digits{font-size:min(54dvh,calc(145vw / var(--digits)))}
+.mini-viewer progress{height:5px;margin-top:9px}
+.mini-viewer .cue{font-size:clamp(1rem,4vw,1.5rem);margin-top:8px}
+.mini-viewer .cue.large{font-size:clamp(1.3rem,6vw,2rem)}
+.mini-viewer .viewer-bar{padding:4px 7px;flex-wrap:wrap}
+.mini-viewer .viewer-bar button{min-height:32px;padding:3px 6px;font-size:.85rem}
+.pip-error{position:fixed;bottom:48px;left:8px;right:8px;text-align:center;background:#130e1ae8;color:#fff;padding:6px}
