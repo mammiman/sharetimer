@@ -76,6 +76,10 @@ dialog::backdrop{background:#08050bd1}
 .controller-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;border:0;padding:0;margin:0;min-inline-size:0}
 .panel h2{display:flex;align-items:center;gap:9px;font-size:1.1rem;margin-bottom:14px}
 .control-digits{text-align:center;font-size:clamp(3.1rem,9vw,5.7rem);color:var(--accent);padding:12px 0}
+.editable-digits{display:flex;align-items:center;justify-content:center}
+.editable-digits .digit-field{min-height:0;width:2ch;min-width:2ch;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;text-align:center}
+.editable-digits .digit-field:hover,.editable-digits .digit-field:focus{background:#2b2038}
+.editable-digits input.digit-field{width:3ch;max-width:38%}
 .timer-actions>*{flex:1}
 .adjust{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 15px}
 .adjust button{padding-inline:4px}

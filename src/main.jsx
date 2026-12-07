@@ -268,12 +268,55 @@ function readDuration(form, data) {
   return field.reportValidity() ? duration : null;
 }
 
+function EditableTimerDigits({ timer, now, send }) {
+  const [edit, setEdit] = useState(null);
+  const cancel = useRef(false);
+  const display = formatTimer(timer, now);
+  if (timer.mode === 'clock') return <div className="control-digits">{display}</div>;
+  const [seconds, minutes, hours] = display.split(':').reverse();
+
+  function commit() {
+    if (cancel.current || !edit) return;
+    const limit = edit.part === 'seconds' || hours ? 59 : 1440;
+    const value = Number(edit.value);
+    setEdit(null);
+    if (edit.value && Number.isInteger(value) && value >= 0 && value <= limit && value !== Number(edit.original)) {
+      send('timer:set-part', { part: edit.part, value });
+    }
+  }
+
+  function segment(part, value, label) {
+    if (edit?.part === part) {
+      return <input className="digit-field" aria-label={label} inputMode="numeric" autoFocus
+        value={edit.value} onFocus={event => event.currentTarget.select()}
+        onChange={event => setEdit({ ...edit, value: event.currentTarget.value.replace(/\D/g, '').slice(0, part === 'minutes' && !hours ? 4 : 2) })}
+        onBlur={commit} onKeyDown={event => {
+          if (event.key === 'Enter') event.currentTarget.blur();
+          if (event.key === 'Escape') {
+            cancel.current = true;
+            setEdit(null);
+          }
+        }}/>;
+    }
+    return <button className="digit-field" type="button" aria-label={label} onClick={() => {
+      cancel.current = false;
+      setEdit({ part, value, original: value });
+    }}>{value}</button>;
+  }
+
+  return <div className="control-digits editable-digits">
+    {hours && <span>{hours}:</span>}
+    {segment('minutes', minutes, 'Dakikayı düzenle')}<span aria-hidden="true">:</span>
+    {segment('seconds', seconds, 'Saniyeyi düzenle')}
+  </div>;
+}
+
 function TimerControls({ room }) {
   const { timer } = room.state;
   const now = useClock(room.clock, timer.startedAt !== null || timer.mode === 'clock');
   const running = timer.startedAt !== null;
   return <Panel icon={Timer} title="Zamanlayıcı">
-    <div className="control-digits">{formatTimer(timer, now)}</div>
+    <EditableTimerDigits key={timer.mode} timer={timer} now={now} send={room.send}/>
     <div className="button-row timer-actions">
       <button className="primary" disabled={timer.mode === 'clock'} onClick={() => room.send(running ? 'timer:pause' : 'timer:start')}>{running ? <Pause size={18}/> : <Play size={18}/>} {running ? 'Duraklat' : 'Başlat'}</button>
       <button onClick={() => room.send('timer:reset')}><RotateCcw size={17}/> Sıfırla</button>

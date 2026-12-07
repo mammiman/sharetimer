@@ -118,6 +118,25 @@ const commands = {
     state.timer = initialTimer(state.timer.mode, state.timer.duration);
     state.signal = null;
   },
+  'timer:set-part'(state, { part, value }, now) {
+    const { timer } = state;
+    if (timer.mode === 'clock') throw Error('Güncel saat düzenlenemez.');
+    if (!['minutes', 'seconds'].includes(part) || !Number.isInteger(value) || value < 0) throw Error('Geçersiz süre.');
+    const current = timerValue(timer, now) / 1000;
+    const seconds = timer.mode === 'down' ? Math.ceil(current) : Math.floor(current);
+    const hours = Math.floor(seconds / 3600);
+    const limit = part === 'seconds' || hours ? 59 : 1440;
+    if (value > limit) throw Error('Geçersiz süre.');
+    const next = part === 'seconds'
+      ? Math.floor(seconds / 60) * 60 + value
+      : (hours * 60 + value) * 60 + seconds % 60;
+    if (next * 1000 > MAX_MS) throw Error('Süre 24 saati aşamaz.');
+    if (timer.mode === 'down' && !state.activeItem && timer.startedAt === null && timer.value === timer.duration && next > 0) {
+      timer.duration = next * 1000;
+    }
+    timer.value = next * 1000;
+    if (timer.startedAt !== null) timer.startedAt = now;
+  },
   'timer:adjust'(state, data, now) {
     if (![-60_000, -10_000, 10_000, 60_000].includes(data.delta)) throw Error('Geçersiz süre farkı.');
     const { timer } = state;
@@ -186,7 +205,7 @@ function applyCommand(room, event, data = {}) {
   const priorValue = timerValue(current, now);
   const wasRunning = current.startedAt !== null;
   commands[event](room.state, data ?? {}, now);
-  if (event === 'timer:adjust' && current.mode === 'down' && priorValue > 0 && current.value === 0) {
+  if ((event === 'timer:adjust' || event === 'timer:set-part') && current.mode === 'down' && priorValue > 0 && current.value === 0) {
     finish(room, now, wasRunning);
     return;
   }
