@@ -7,7 +7,7 @@ const actions = new Map([['start', 'timer:start'], ['pause', 'timer:pause'], ['r
 export function createStoatHandler({ publicOrigin, createRoom, getRoom, applyCommand }) {
   const channels = new Map();
 
-  return { handle, getChannelRoom };
+  return { handle, getChannelRoom, timerMessage };
 
   function getChannelRoom(channel) {
     return getRoom(channels.get(channel)?.id);
@@ -32,12 +32,12 @@ export function createStoatHandler({ publicOrigin, createRoom, getRoom, applyCom
       room = createRoom(ms);
       if (!room) return 'Oda kapasitesi dolu.';
       channels.set(channel, { id: room.state.id, owner: author });
-      return 'Zamanlayıcı hazır. Başlatmak için `!timer start`.\n' + viewerLink(room);
+      return { content: timerMessage(room), roomId: room.state.id };
     }
 
     if (command !== 'link' && !actions.has(command)) return help + voiceHelp;
     if (!room) return 'Bu kanalda zamanlayıcı yok. Oluşturmak için `!timer 15m`.';
-    if (command === 'link') return viewerLink(room);
+    if (command === 'link') return { content: timerMessage(room), roomId: room.state.id };
     if (session.owner !== author) return 'Sayacı yalnızca oluşturan kişi yönetebilir.';
     applyCommand(room, actions.get(command));
     if (command === 'close') {
@@ -48,12 +48,20 @@ export function createStoatHandler({ publicOrigin, createRoom, getRoom, applyCom
     return status + ' • ' + formatTimer(room.state.timer, Date.now());
   };
 
+  function timerMessage(room) {
+    const { timer } = room.state;
+    const remaining = formatTimer(timer, Date.now());
+    const status = timer.startedAt !== null ? 'Çalışıyor' : timer.value === 0 ? 'Süre doldu' : 'Bekliyor';
+    return '**Kalan süre: ' + remaining + '** • ' + status + '\n' + viewerLink(room)
+      + '\n\x60!timer start\x60 · \x60!timer pause\x60 · \x60!timer reset\x60';
+  }
+
   function viewerLink(room) {
     return 'İzleyici: ' + publicOrigin + '/viewer/' + room.state.id + '\nOda kodu: `' + room.state.code + '`';
   }
 }
 
-export function startStoatBot({ token, base = 'https://stoat.chat/api', handle, getChannelRoom }) {
+export function startStoatBot({ token, base = 'https://stoat.chat/api', handle, getChannelRoom, timerMessage }) {
   const api = base.replace(/\/+$/, '');
   const headers = { 'X-Bot-Token': token, 'Content-Type': 'application/json' };
   const voice = createVoiceCommands({ api, headers, getChannelRoom });
@@ -66,11 +74,52 @@ export function startStoatBot({ token, base = 'https://stoat.chat/api', handle, 
   let ready = false;
   let lastPong = 0;
 
-  async function reply(channel, content) {
-    const response = await fetch(api + '/channels/' + encodeURIComponent(channel) + '/messages', {
+  const timerPosts = new Map();
+  const timerTicker = setInterval(() => {
+    for (const [channel, post] of timerPosts) {
+      const room = getChannelRoom(channel);
+      if (room?.state.id !== post.roomId) {
+        timerPosts.delete(channel);
+        continue;
+      }
+      if (!post.pending && Date.now() >= post.retryAt) updateTimerPost(channel, post, timerMessage(room));
+    }
+  }, 2000);
+  timerTicker.unref();
+
+  async function updateTimerPost(channel, post, content) {
+    if (content === post.content) return;
+    post.pending = true;
+    try {
+      const response = await fetch(messagePath(channel) + '/' + encodeURIComponent(post.messageId), {
+        method: 'PATCH', headers, body: JSON.stringify({ content }), signal: AbortSignal.timeout(5000),
+      });
+      if (response.ok) post.content = content;
+      else if (response.status === 404 || response.status === 403) {
+        if (timerPosts.get(channel) === post) timerPosts.delete(channel);
+      } else post.retryAt = Date.now() + 15_000;
+    } catch {
+      post.retryAt = Date.now() + 15_000;
+    } finally {
+      post.pending = false;
+    }
+  }
+
+  function messagePath(channel) {
+    return api + '/channels/' + encodeURIComponent(channel) + '/messages';
+  }
+
+  async function reply(channel, result) {
+    const content = typeof result === 'string' ? result : result.content;
+    const response = await fetch(messagePath(channel), {
       method: 'POST', headers, body: JSON.stringify({ content }), signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) throw Error('Stoat mesaj yanıtı: ' + response.status);
+    if (!result.roomId || timerPosts.get(channel)?.roomId === result.roomId) return;
+    const { _id: messageId } = await response.json();
+    if (typeof messageId === 'string' && getChannelRoom(channel)?.state.id === result.roomId) {
+      timerPosts.set(channel, { roomId: result.roomId, messageId, content, pending: false, retryAt: 0 });
+    }
   }
 
   function retry() {
@@ -140,6 +189,7 @@ export function startStoatBot({ token, base = 'https://stoat.chat/api', handle, 
 
   function stop() {
     stopped = true;
+    clearInterval(timerTicker);
     clearTimeout(reconnect);
     clearTimeout(deadline);
     clearInterval(heartbeat);
