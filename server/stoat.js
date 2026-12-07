@@ -1,3 +1,4 @@
+import { createVoiceCommands, voiceHelp } from './stoatVoice.js';
 import { formatTimer, MAX_MS } from '../shared/timer.js';
 
 const help = 'ShareTimer: `!timer 15m` oluşturur. `!timer link` izleyici bağlantısını verir. Yönetici: `!timer start`, `pause`, `reset`, `close`.';
@@ -11,7 +12,7 @@ export function createStoatHandler({ publicOrigin, createRoom, getRoom, applyCom
     const match = /^!timer(?:\s+(.*))?$/i.exec(content.trim());
     if (!match) return;
     const command = match[1]?.toLowerCase() ?? 'help';
-    if (command === 'help') return help;
+    if (command === 'help') return help + voiceHelp;
 
     const session = channels.get(channel);
     let room = session && getRoom(session.id);
@@ -28,7 +29,7 @@ export function createStoatHandler({ publicOrigin, createRoom, getRoom, applyCom
       return 'Zamanlayıcı hazır. Başlatmak için `!timer start`.\n' + viewerLink(room);
     }
 
-    if (command !== 'link' && !actions.has(command)) return help;
+    if (command !== 'link' && !actions.has(command)) return help + voiceHelp;
     if (!room) return 'Bu kanalda zamanlayıcı yok. Oluşturmak için `!timer 15m`.';
     if (command === 'link') return viewerLink(room);
     if (session.owner !== author) return 'Sayacı yalnızca oluşturan kişi yönetebilir.';
@@ -49,6 +50,7 @@ export function createStoatHandler({ publicOrigin, createRoom, getRoom, applyCom
 export function startStoatBot({ token, base = 'https://stoat.chat/api', handle }) {
   const api = base.replace(/\/+$/, '');
   const headers = { 'X-Bot-Token': token, 'Content-Type': 'application/json' };
+  const voice = createVoiceCommands({ api, headers });
   let delay = 1000;
   let stopped = false;
   let socket;
@@ -109,8 +111,10 @@ export function startStoatBot({ token, base = 'https://stoat.chat/api', handle }
         if (data.type === 'Pong') lastPong = Date.now();
         if (data.type === 'Error') socket.close();
         if (!ready || data.type !== 'Message') return;
-        const content = handle(data);
-        if (content) reply(data.channel, content).catch(error => console.warn(error.message));
+        voice.handle(data).then(voiceReply => {
+          const content = voiceReply ?? handle(data);
+          if (content) return reply(data.channel, content);
+        }).catch(() => console.warn('Stoat komut yanıtı gönderilemedi.'));
       }
       socket.addEventListener('message', event => {
         let data;
@@ -132,5 +136,6 @@ export function startStoatBot({ token, base = 'https://stoat.chat/api', handle }
     clearTimeout(deadline);
     clearInterval(heartbeat);
     socket?.close();
+    voice.stop().catch(() => {});
   };
 }

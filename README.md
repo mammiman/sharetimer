@@ -46,3 +46,7 @@ Odalar tek sunucu işleminde bellekte tutulur. Sunucu yeniden başlatıldığın
 Kanal başına bir Stoat zamanlayıcısı açılır. `close` sayacı duraklatır ve kanalı yeni bir oda için boşaltır. Açık izleyici bağlantısı oda bellekte kaldığı sürece son durumu gösterir. Bot kanala yalnızca izleyici bağlantısını gönderir. Bot anahtarı sunucuda kalır.
 
 [Stoat bot kimlik doğrulaması](https://developers.stoat.chat/developers/api/authentication.html) · [Stoat olay protokolü](https://developers.stoat.chat/developers/events/protocol/)
+
+### Stoat sesli kanal
+
+Önce bir sesli kanala katıl ve aynı kanalın sohbetine `!timer join` yaz. CoTimer için kanalın Bağlan (Connect) ve Mesaj Gönder izinleri açık olmalı. Botu çağıran kişi aynı sohbetten `!timer leave` ile bağlantıyı kapatabilir. CoTimer sesli kanala sessiz katılır ve ses akışlarına abone olmaz.
