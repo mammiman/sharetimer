@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
+import { createStoatHandler, startStoatBot } from './stoat.js';
 import { MAX_MS, timerValue, themes } from '../shared/timer.js';
 
 const app = express();
@@ -23,24 +24,30 @@ function validToken(candidate, expected) {
 }
 
 app.use(express.json({ limit: '4kb' }));
-app.post('/api/rooms', (req, res) => {
-  if (rooms.size >= 10_000) return res.status(503).json({ error: 'Oda kapasitesi dolu.' });
-  if (req.body?.proKey && !validToken(req.body.proKey, proToken)) {
-    return res.status(403).json({ error: 'Pro anahtarı geçersiz.' });
-  }
+function createRoom(duration = 300_000, plan = 'free') {
+  if (rooms.size >= 10_000) return null;
   let code;
   do code = String(randomInt(100_000, 1_000_000)); while (codes.has(code));
   const id = randomBytes(12).toString('hex');
   const controllerToken = randomBytes(32).toString('hex');
   const state = {
-    id, code, plan: validToken(req.body?.proKey, proToken) ? 'pro' : 'free',
-    revision: 0, timer: initialTimer(), message: null, signal: null,
+    id, code, plan,
+    revision: 0, timer: initialTimer('down', duration), message: null, signal: null,
     appearance: { theme: 'gece', bg: '', fg: '', progress: true, output: 'normal' },
     rundown: [], activeItem: null,
   };
   rooms.set(id, { controllerToken, state, touchedAt: Date.now(), timeout: null });
   codes.set(code, id);
-  res.status(201).json({ id, code, controllerToken });
+  return rooms.get(id);
+}
+
+app.post('/api/rooms', (req, res) => {
+  const hasPro = validToken(req.body?.proKey, proToken);
+  if (req.body?.proKey && !hasPro) return res.status(403).json({ error: 'Pro anahtarı geçersiz.' });
+  const room = createRoom(undefined, hasPro ? 'pro' : 'free');
+  if (!room) return res.status(503).json({ error: 'Oda kapasitesi dolu.' });
+  const { id, code } = room.state;
+  res.status(201).json({ id, code, controllerToken: room.controllerToken });
 });
 
 app.get('/api/rooms/code/:code', (req, res) => {
@@ -151,6 +158,17 @@ const commands = {
   },
 };
 
+function applyCommand(room, event, data = {}) {
+  const now = Date.now();
+  const { timer } = room.state;
+  if (timer.mode === 'down' && timer.startedAt !== null && timer.startedAt + timer.value <= now) {
+    finish(room, timer.startedAt + timer.value);
+  }
+  commands[event](room.state, data ?? {}, now);
+  schedule(room);
+  publish(room);
+}
+
 io.on('connection', socket => {
   socket.on('sync:ping', ack => { if (typeof ack === 'function') ack(Date.now()); });
   socket.on('room:join', (data, ack) => {
@@ -165,20 +183,13 @@ io.on('connection', socket => {
     ack({ state: snapshot(room), controller: socket.data.controller });
   });
 
-  for (const [event, handle] of Object.entries(commands)) {
+  for (const event of Object.keys(commands)) {
     socket.on(event, (data, ack) => {
       if (typeof ack !== 'function') return;
       const room = rooms.get(socket.data.roomId);
       if (!room || !socket.data.controller) return ack({ error: 'Bu işlem için yönetici yetkisi gerekli.' });
       try {
-        const now = Date.now();
-        const { timer } = room.state;
-        if (timer.mode === 'down' && timer.startedAt !== null && timer.startedAt + timer.value <= now) {
-          finish(room, timer.startedAt + timer.value);
-        }
-        handle(room.state, data ?? {}, now);
-        schedule(room);
-        publish(room);
+        applyCommand(room, event, data);
         ack({ ok: true });
       } catch (error) {
         ack({ error: error.message });
@@ -202,3 +213,19 @@ app.get('/{*path}', (_, res) => res.sendFile('index.html', { root: dist }));
 server.listen(Number(process.env.PORT ?? 3001), '0.0.0.0', () => {
   console.log('ShareTimer hazır.');
 });
+
+if (process.env.STOAT_BOT_TOKEN) {
+  const publicUrl = new URL(process.env.PUBLIC_BASE_URL ?? '');
+  if (publicUrl.protocol !== 'https:' || publicUrl.pathname !== '/' || publicUrl.search || publicUrl.hash ||
+      publicUrl.username || publicUrl.password) {
+    throw Error('PUBLIC_BASE_URL bir HTTPS site adresi olmalı.');
+  }
+  const handle = createStoatHandler({
+    publicOrigin: publicUrl.origin,
+    createRoom,
+    getRoom: id => rooms.get(id),
+    applyCommand,
+  });
+  const stopStoat = startStoatBot({ token: process.env.STOAT_BOT_TOKEN, handle });
+  server.on('close', stopStoat);
+}

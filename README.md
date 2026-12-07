@@ -35,3 +35,14 @@ Değişiklikler için sunucu onayı `{ok:true}` veya `{error}` döner. `POST /ap
 Diğer cihazlar için erişilebilir bir sunucu adresi kullan. OBS'de izleyici bağlantısını Browser Source olarak ekle. Zoom, Meet ve YouTube Live için izleyici ekranını paylaş veya OBS sahnesine al.
 
 Odalar tek sunucu işleminde bellekte tutulur. Sunucu yeniden başlatıldığında veya oda 24 saat kullanılmadığında oda durumu silinir. Yönetici sıralamayı ücretsiz planda hazırlayıp öğeleri tek tek yükleyebilir. Pro hızlı geçişi etkinleştirmek için sunucuda `PRO_ACCESS_TOKEN` tanımla ve oda oluştururken aynı anahtarı gir.
+
+## Stoat botu
+
+1. Stoat istemcisinde hesap ayarlarından bir bot oluştur. Botu hedef sunucuya ekle ve kanalı görmesine ve mesaj göndermesine izin ver.
+2. ShareTimer'ı HTTPS ve WebSocket destekli bir adreste çalıştır. Yerelde `.env.example` dosyasını `.env` olarak kopyala ve sunucuyu `node --env-file=.env server/index.js` ile başlat. Barındırma ortamında `STOAT_BOT_TOKEN` ve `PUBLIC_BASE_URL` değişkenlerini panelden tanımlayıp normal üretim komutunu kullan.
+3. Kanala `!timer 15m` yaz. Bot izleyici bağlantısını ve oda kodunu gönderir. Süre son eki `s`, `m` veya `h` olabilir.
+4. Herkes `!timer link` yazabilir. Odayı oluşturan kullanıcı `!timer start`, `!timer pause`, `!timer reset` ve `!timer close` komutlarını kullanabilir.
+
+Kanal başına bir Stoat zamanlayıcısı açılır. `close` sayacı duraklatır ve kanalı yeni bir oda için boşaltır. Açık izleyici bağlantısı oda bellekte kaldığı sürece son durumu gösterir. Bot kanala yalnızca izleyici bağlantısını gönderir. Bot anahtarı sunucuda kalır.
+
+[Stoat bot kimlik doğrulaması](https://developers.stoat.chat/developers/api/authentication.html) · [Stoat olay protokolü](https://developers.stoat.chat/developers/events/protocol/)
