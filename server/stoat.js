@@ -7,7 +7,13 @@ const actions = new Map([['start', 'timer:start'], ['pause', 'timer:pause'], ['r
 export function createStoatHandler({ publicOrigin, createRoom, getRoom, applyCommand }) {
   const channels = new Map();
 
-  return function handle({ channel, author, content }) {
+  return { handle, getChannelRoom };
+
+  function getChannelRoom(channel) {
+    return getRoom(channels.get(channel)?.id);
+  }
+
+  function handle({ channel, author, content }) {
     if (typeof content !== 'string' || !channel || !author) return;
     const match = /^!timer(?:\s+(.*))?$/i.exec(content.trim());
     if (!match) return;
@@ -47,10 +53,10 @@ export function createStoatHandler({ publicOrigin, createRoom, getRoom, applyCom
   }
 }
 
-export function startStoatBot({ token, base = 'https://stoat.chat/api', handle }) {
+export function startStoatBot({ token, base = 'https://stoat.chat/api', handle, getChannelRoom }) {
   const api = base.replace(/\/+$/, '');
   const headers = { 'X-Bot-Token': token, 'Content-Type': 'application/json' };
-  const voice = createVoiceCommands({ api, headers });
+  const voice = createVoiceCommands({ api, headers, getChannelRoom });
   let delay = 1000;
   let stopped = false;
   let socket;
@@ -130,12 +136,14 @@ export function startStoatBot({ token, base = 'https://stoat.chat/api', handle }
   }
 
   connect();
-  return () => {
+  return { finish: voice.finish, stop };
+
+  function stop() {
     stopped = true;
     clearTimeout(reconnect);
     clearTimeout(deadline);
     clearInterval(heartbeat);
     socket?.close();
-    voice.stop().catch(() => {});
+    voice.shutdown().catch(() => {});
   };
 }

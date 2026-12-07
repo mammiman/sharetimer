@@ -9,6 +9,7 @@ import { MAX_MS, timerValue, themes } from '../shared/timer.js';
 const app = express();
 const server = createServer(app);
 const io = new Server(server, { maxHttpBufferSize: 16_384 });
+let stoatBot;
 const rooms = new Map();
 const codes = new Map();
 const proToken = process.env.PRO_ACCESS_TOKEN;
@@ -75,6 +76,7 @@ function finish(room, at) {
   room.state.timer.startedAt = null;
   signal(room.state, at);
   publish(room);
+  stoatBot?.finish(room.state.id).catch(() => {});
 }
 
 function schedule(room) {
@@ -164,7 +166,11 @@ function applyCommand(room, event, data = {}) {
   if (timer.mode === 'down' && timer.startedAt !== null && timer.startedAt + timer.value <= now) {
     finish(room, timer.startedAt + timer.value);
   }
+  const priorValue = timerValue(room.state.timer, now);
   commands[event](room.state, data ?? {}, now);
+  if (event === 'timer:adjust' && timer.mode === 'down' && priorValue > 0 && timer.value === 0) {
+    stoatBot?.finish(room.state.id).catch(() => {});
+  }
   schedule(room);
   publish(room);
 }
@@ -220,12 +226,12 @@ if (process.env.STOAT_BOT_TOKEN) {
       publicUrl.username || publicUrl.password) {
     throw Error('PUBLIC_BASE_URL bir HTTPS site adresi olmalı.');
   }
-  const handle = createStoatHandler({
+  const stoat = createStoatHandler({
     publicOrigin: publicUrl.origin,
     createRoom,
     getRoom: id => rooms.get(id),
     applyCommand,
   });
-  const stopStoat = startStoatBot({ token: process.env.STOAT_BOT_TOKEN, handle });
-  server.on('close', stopStoat);
+  stoatBot = startStoatBot({ token: process.env.STOAT_BOT_TOKEN, ...stoat });
+  server.on('close', stoatBot.stop);
 }
