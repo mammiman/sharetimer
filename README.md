@@ -49,4 +49,4 @@ Kanal başına bir Stoat zamanlayıcısı açılır. `close` sayacı duraklatır
 
 ### Stoat sesli kanal
 
-Önce bir sesli kanala katıl ve aynı kanalın sohbetine `!timer join` yaz. CoTimer için kanalın Bağlan (Connect) ve Mesaj Gönder izinleri açık olmalı. Botu çağıran kişi aynı sohbetten `!timer leave` ile bağlantıyı kapatabilir. CoTimer ses akışlarına abone olmaz. Sesli kanalda bağlıyken aynı kanalın sayacını yaklaşık iki saniyede bir botun Stoat görünen adına yazar. Bu ad tüm sunucularda görünür. Sayaç sıfıra ulaştığında kısa bir ton çalar. Bunun için Konuş (Speak) izni de gerekir.
+Önce bir sesli kanala katıl ve aynı kanalın sohbetine `!timer join` yaz. CoTimer için kanalın Bağlan (Connect) ve Mesaj Gönder izinleri açık olmalı. Botu çağıran kişi aynı sohbetten `!timer leave` ile bağlantıyı kapatabilir. CoTimer ses akışlarına abone olmaz. Sesli kanalda bağlıyken aynı kanalın sayacını yaklaşık iki saniyede bir botun Stoat görünen adına yazar. Bu ad tüm sunucularda görünür. Sayaç sıfıra ulaştığında kısa bir ton çalar. Bunun için Konuş (Speak) izni de gerekir. Botu çağıran kişi ses yolunu ve geçerli süreyi aynı kanalın sohbetinde !timer sound ile kontrol edebilir.

@@ -37,43 +37,68 @@ export function createVoiceCommands({ api, headers, getChannelRoom }) {
     }
   }
 
-  async function finish(roomId) {
-    const session = active;
-    if (!session || getChannelRoom(session.channel)?.state.id !== roomId || session.playing) return;
-
-    let source;
-    let track;
-    let publication;
+  async function publishAudio(session) {
+    if (session.audio) return session.audio;
     const participant = session.room.localParticipant;
-    if (!participant) return;
+    if (!participant) throw Error('Ses katılımcısı bulunamadı.');
+    const { AudioFrame, AudioSource, LocalAudioTrack, TrackPublishOptions, TrackSource } = await import('@livekit/rtc-node');
+    const source = new AudioSource(48_000, 1, 250);
+    const track = LocalAudioTrack.createAudioTrack('CoTimer', source);
+    try {
+      await participant.publishTrack(track, new TrackPublishOptions({ source: TrackSource.SOURCE_MICROPHONE }));
+      session.audio = { AudioFrame, source, track };
+      return session.audio;
+    } catch (error) {
+      await track.close(false).catch(() => {});
+      await source.close().catch(() => {});
+      throw error;
+    }
+  }
+
+  async function closeAudio(session) {
+    if (!session.audio) return;
+    const { track, source } = session.audio;
+    session.audio = null;
+    await track.close(false).catch(() => {});
+    await source.close().catch(() => {});
+  }
+
+  async function playTone(session) {
+    if (session.playing) return false;
     session.playing = true;
     try {
-      const { AudioFrame, AudioSource, LocalAudioTrack, TrackPublishOptions, TrackSource } = await import('@livekit/rtc-node');
+      const { AudioFrame, source } = await publishAudio(session);
+      // Give receivers enough time to subscribe when the track had to be republished.
+      await new Promise(resolve => setTimeout(resolve, 350));
       const rate = 48_000;
       const samples = 480;
-      source = new AudioSource(rate, 1);
-      track = LocalAudioTrack.createAudioTrack('CoTimer', source);
-      publication = await participant.publishTrack(track, new TrackPublishOptions({ source: TrackSource.SOURCE_MICROPHONE }));
-      for (let frame = 0; frame < 80 && active === session; frame++) {
+      const notes = [660, 880, 1047];
+      for (let frame = 0; frame < 180 && active === session; frame++) {
         const pcm = new Int16Array(samples);
         for (let i = 0; i < samples; i++) {
           const t = (frame * samples + i) / rate;
-          const note = t < 0.3 ? t : t - 0.39;
-          if (note < 0 || note >= 0.3) continue;
-          const envelope = Math.min(1, note * 50, (0.3 - note) * 12);
-          pcm[i] = Math.round(6000 * envelope * Math.sin(2 * Math.PI * (t < 0.3 ? 660 : 880) * t));
+          const note = t % 0.5;
+          if (t >= 1.5 || note >= 0.36) continue;
+          const envelope = Math.min(1, note * 50, (0.36 - note) * 12);
+          pcm[i] = Math.round(11_000 * envelope * Math.sin(2 * Math.PI * notes[Math.floor(t / 0.5)] * t));
         }
         await source.captureFrame(new AudioFrame(pcm, rate, 1, samples));
       }
       await source.waitForPlayout();
+      if (active !== session) return false;
+      console.log('CoTimer ses kanalına uyarı gönderdi.');
+      return true;
     } catch {
       console.warn('CoTimer sesli uyarıyı çalamadı. Konuşma iznini kontrol edin.');
+      return false;
     } finally {
-      if (publication?.sid) await participant.unpublishTrack(publication.sid).catch(() => {});
-      await track?.close(false).catch(() => {});
-      await source?.close().catch(() => {});
       session.playing = false;
     }
+  }
+
+  async function finish(roomId) {
+    const session = active;
+    if (session && getChannelRoom(session.channel)?.state.id === roomId) await playTone(session);
   }
 
   async function shutdown() {
@@ -82,11 +107,21 @@ export function createVoiceCommands({ api, headers, getChannelRoom }) {
   }
 
   async function handle({ channel, author, content }) {
-    const match = /^!timer\s+(join|leave)$/i.exec(content?.trim?.() ?? '');
+    const match = /^!timer\s+(join|leave|sound)$/i.exec(content?.trim?.() ?? '');
     if (!match || !channel || !author) return;
     if (pending) return 'Sesli bağlantı kuruluyor. Biraz sonra tekrar dene.';
 
-    if (match[1].toLowerCase() === 'leave') {
+    const command = match[1].toLowerCase();
+    if (command === 'sound') {
+      if (active?.channel !== channel) return 'Önce bu kanalda `!timer join` yaz.';
+      if (active.owner !== author) return 'Ses testini botu çağıran kişi yapabilir.';
+      const timer = getChannelRoom(channel)?.state.timer;
+      const status = timer ? ' Sayaç: ' + formatTimer(timer, Date.now()) + '.' : ' Bu kanalda sayaç yok.';
+      const played = await playTone(active);
+      return (played ? 'Ses testini kanala gönderdim.' : 'Ses gönderilemedi. Bağlan ve Konuş izinlerini kontrol et.') + status;
+    }
+
+    if (command === 'leave') {
       if (active?.channel !== channel) return 'Bu sesli kanala bağlı değilim.';
       if (active.owner !== author) return 'Botu yalnızca sesli kanala çağıran kişi çıkarabilir.';
       await stop();
@@ -123,11 +158,23 @@ export function createVoiceCommands({ api, headers, getChannelRoom }) {
       }
       const { Room, RoomEvent } = await import('@livekit/rtc-node');
       room = new Room();
-      room.on(RoomEvent.Disconnected, () => { if (active?.room === room) active = null; });
+      room.on(RoomEvent.Disconnected, () => {
+        if (active?.room !== room) return;
+        const session = active;
+        active = null;
+        closeAudio(session).catch(() => {});
+      });
       await room.connect(url, token, { autoSubscribe: false, dynacast: false });
-      active = { channel, owner: author, room };
+      const session = { channel, owner: author, room };
+      active = session;
       connected = true;
-      return 'Sesli kanala katıldım. Ayrılmam için `!timer leave` yaz.';
+      try {
+        await publishAudio(session);
+        return 'Sesli kanala katıldım. Ses testi için `!timer sound` yaz.';
+      } catch {
+        console.warn('CoTimer mikrofon kanalını açamadı.');
+        return 'Sesli kanala katıldım, ancak ses yayını açılamadı. Konuş iznini kontrol et.';
+      }
     } catch {
       console.warn('CoTimer sesli bağlantısı kurulamadı.');
       return 'Sesli kanala bağlanamadım.';
@@ -139,11 +186,13 @@ export function createVoiceCommands({ api, headers, getChannelRoom }) {
 
   async function stop() {
     if (!active) return;
-    const { room } = active;
+    const session = active;
+    const { room } = session;
     try {
       await room.disconnect();
     } finally {
-      if (active?.room === room) active = null;
+      if (active === session) active = null;
+      await closeAudio(session);
     }
   }
 }
