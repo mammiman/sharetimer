@@ -250,8 +250,11 @@ function DurationFields({ duration }) {
   }
 
   return <div className="duration-fields" role="group" aria-label="Süre">
-    <label>Dakika<input name="durationMinutes" inputMode="numeric" pattern="[0-9]{1,4}" maxLength={4}
-      defaultValue={Math.floor(totalSeconds / 60)} required onInput={clearError}
+    <label>Saat<input name="durationHours" inputMode="numeric" pattern="[0-9]{1,2}" maxLength={2}
+      defaultValue={Math.floor(totalSeconds / 3600)} required onInput={clearError}
+      onFocus={event => event.currentTarget.select()} onClick={event => event.currentTarget.select()}/></label>
+    <label>Dakika<input name="durationMinutes" inputMode="numeric" pattern="[0-9]{1,2}" maxLength={2}
+      defaultValue={Math.floor(totalSeconds / 60) % 60} required onInput={clearError}
       onFocus={event => event.currentTarget.select()} onClick={event => event.currentTarget.select()}/></label>
     <label>Saniye<input name="durationSeconds" inputMode="numeric" pattern="[0-9]{1,2}" maxLength={2}
       defaultValue={String(totalSeconds % 60).padStart(2, '0')} required onInput={clearError}
@@ -261,9 +264,11 @@ function DurationFields({ duration }) {
 
 function readDuration(form, data) {
   const seconds = Number(data.get('durationSeconds'));
-  const duration = (Number(data.get('durationMinutes')) * 60 + seconds) * 1000;
+  const minutes = Number(data.get('durationMinutes'));
+  const hours = Number(data.get('durationHours'));
+  const duration = (hours * 3600 + minutes * 60 + seconds) * 1000;
   const field = form.elements.durationSeconds;
-  if (seconds > 59) field.setCustomValidity('Saniye 0 ile 59 arasında olmalı.');
+  if (minutes > 59 || seconds > 59) field.setCustomValidity('Dakika ve saniye 0 ile 59 arasında olmalı.');
   else if (duration < 1000 || duration > MAX_MS) field.setCustomValidity('Süre 1 saniye ile 24 saat arasında olmalı.');
   return field.reportValidity() ? duration : null;
 }
@@ -273,11 +278,11 @@ function EditableTimerDigits({ timer, now, send }) {
   const cancel = useRef(false);
   const display = formatTimer(timer, now);
   if (timer.mode === 'clock') return <div className="control-digits">{display}</div>;
-  const [seconds, minutes, hours] = display.split(':').reverse();
+  const [seconds, minutes, hours = '00'] = display.split(':').reverse();
 
   function commit() {
     if (cancel.current || !edit) return;
-    const limit = edit.part === 'seconds' || hours ? 59 : 1440;
+    const limit = edit.part === 'hours' ? 24 : 59;
     const value = Number(edit.value);
     setEdit(null);
     if (edit.value && Number.isInteger(value) && value >= 0 && value <= limit && value !== Number(edit.original)) {
@@ -289,7 +294,7 @@ function EditableTimerDigits({ timer, now, send }) {
     if (edit?.part === part) {
       return <input className="digit-field" aria-label={label} inputMode="numeric" autoFocus
         value={edit.value} onFocus={event => event.currentTarget.select()}
-        onChange={event => setEdit({ ...edit, value: event.currentTarget.value.replace(/\D/g, '').slice(0, part === 'minutes' && !hours ? 4 : 2) })}
+        onChange={event => setEdit({ ...edit, value: event.currentTarget.value.replace(/\D/g, '').slice(0, 2) })}
         onBlur={commit} onKeyDown={event => {
           if (event.key === 'Enter') event.currentTarget.blur();
           if (event.key === 'Escape') {
@@ -305,7 +310,7 @@ function EditableTimerDigits({ timer, now, send }) {
   }
 
   return <div className="control-digits editable-digits">
-    {hours && <span>{hours}:</span>}
+    {segment('hours', hours, 'Saati düzenle')}<span aria-hidden="true">:</span>
     {segment('minutes', minutes, 'Dakikayı düzenle')}<span aria-hidden="true">:</span>
     {segment('seconds', seconds, 'Saniyeyi düzenle')}
   </div>;

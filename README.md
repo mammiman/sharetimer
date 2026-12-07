@@ -16,7 +16,7 @@ Kayıt gerektirmeyen senkronize zamanlayıcı. React/Vite ön yüzü ve Express/
 | `sync:ping` | Onay işlevine sunucunun epoch milisaniyesini döndürür |
 | `sync:state` | Sunucudan odaya tam durum, `revision` ve `serverTime` |
 | `timer:start`, `timer:pause`, `timer:reset` | Boş nesne |
-| `timer:set-part` | `{part, value}`, dakika veya saniye parçasını günceller. |
+| `timer:set-part` | `{part, value}`, saat, dakika veya saniye parçasını günceller. |
 | `timer:adjust` | `{delta}` milisaniye |
 | `timer:configure` | `{mode, duration}` |
 | `message:send` | `{text, large, flash}`, boş metin mevcut mesajı temizler |

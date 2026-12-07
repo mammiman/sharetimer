@@ -121,15 +121,15 @@ const commands = {
   'timer:set-part'(state, { part, value }, now) {
     const { timer } = state;
     if (timer.mode === 'clock') throw Error('Güncel saat düzenlenemez.');
-    if (!['minutes', 'seconds'].includes(part) || !Number.isInteger(value) || value < 0) throw Error('Geçersiz süre.');
+    if (!['hours', 'minutes', 'seconds'].includes(part) || !Number.isInteger(value) || value < 0) throw Error('Geçersiz süre.');
     const current = timerValue(timer, now) / 1000;
     const seconds = timer.mode === 'down' ? Math.ceil(current) : Math.floor(current);
     const hours = Math.floor(seconds / 3600);
-    const limit = part === 'seconds' || hours ? 59 : 1440;
+    const limit = part === 'hours' ? 24 : 59;
     if (value > limit) throw Error('Geçersiz süre.');
-    const next = part === 'seconds'
-      ? Math.floor(seconds / 60) * 60 + value
-      : (hours * 60 + value) * 60 + seconds % 60;
+    const units = { hours: 3600, minutes: 60, seconds: 1 };
+    const currentParts = { hours, minutes: Math.floor(seconds / 60) % 60, seconds: seconds % 60 };
+    const next = seconds + (value - currentParts[part]) * units[part];
     if (next * 1000 > MAX_MS) throw Error('Süre 24 saati aşamaz.');
     if (timer.mode === 'down' && !state.activeItem && timer.startedAt === null && timer.value === timer.duration && next > 0) {
       timer.duration = next * 1000;
