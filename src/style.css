@@ -93,8 +93,8 @@ dialog::backdrop{background:#08050bd1}
 .cue{font-weight:700;font-size:clamp(1.4rem,4vw,3rem);margin:24px auto 0;overflow-wrap:anywhere}
 .cue.large{font-size:clamp(2rem,7vw,5rem)}
 .viewer-bar{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:6px;padding:10px 15px;background:#130e1ae8;color:#fff}
-.viewer.flash::after{content:'';position:fixed;inset:0;pointer-events:none;border:12px solid #ffe18b;animation:flash .42s ease-out 2}
-@keyframes flash{50%{opacity:.22}}
+.viewer.flash::after{content:'';position:fixed;inset:0;z-index:10;pointer-events:none;backdrop-filter:invert(1);animation:flash .85s ease-out both}
+@keyframes flash{0%,65%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.viewer.flash::after{animation:none}}
 @media(max-width:760px){.features{grid-template-columns:1fr 1fr}.controller-grid{grid-template-columns:1fr}.hero{padding-top:42px}}
 @media(max-width:460px){.wrap{width:calc(100% - 24px)}.top{padding:12px 0}.demo-pane,.panel,.features article{padding:12px}.demo-label{gap:4px;font-size:.8rem}.demo-label .live{font-size:0}.hero-actions>*{width:100%}.hero h1{margin:18px 0}.viewer-bar{padding:8px}.viewer-bar button{padding-inline:7px}.brand{font-size:20px}}
