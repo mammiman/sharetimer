@@ -6,7 +6,7 @@ import {
   RotateCcw, Share2, SlidersHorizontal, Timer, Trash2, Volume2, X, Zap,
 } from 'lucide-react';
 import QRCode from 'qrcode';
-import { formatTimer, themes, timerValue } from '../shared/timer.js';
+import { formatTimer, MAX_MS, themes, timerValue } from '../shared/timer.js';
 import { useClock, useRoom } from './useRoom.js';
 import './style.css';
 
@@ -243,6 +243,31 @@ function Panel({ icon: Icon, title, children }) {
   return <section className="panel"><h2><Icon size={19}/> {title}</h2>{children}</section>;
 }
 
+function DurationFields({ duration }) {
+  const totalSeconds = Math.floor(duration / 1000);
+  function clearError(event) {
+    event.currentTarget.form.elements.durationSeconds.setCustomValidity('');
+  }
+
+  return <div className="duration-fields" role="group" aria-label="Süre">
+    <label>Dakika<input name="durationMinutes" inputMode="numeric" pattern="[0-9]{1,4}" maxLength={4}
+      defaultValue={Math.floor(totalSeconds / 60)} required onInput={clearError}
+      onFocus={event => event.currentTarget.select()} onClick={event => event.currentTarget.select()}/></label>
+    <label>Saniye<input name="durationSeconds" inputMode="numeric" pattern="[0-9]{1,2}" maxLength={2}
+      defaultValue={String(totalSeconds % 60).padStart(2, '0')} required onInput={clearError}
+      onFocus={event => event.currentTarget.select()} onClick={event => event.currentTarget.select()}/></label>
+  </div>;
+}
+
+function readDuration(form, data) {
+  const seconds = Number(data.get('durationSeconds'));
+  const duration = (Number(data.get('durationMinutes')) * 60 + seconds) * 1000;
+  const field = form.elements.durationSeconds;
+  if (seconds > 59) field.setCustomValidity('Saniye 0 ile 59 arasında olmalı.');
+  else if (duration < 1000 || duration > MAX_MS) field.setCustomValidity('Süre 1 saniye ile 24 saat arasında olmalı.');
+  return field.reportValidity() ? duration : null;
+}
+
 function TimerControls({ room }) {
   const { timer } = room.state;
   const now = useClock(room.clock, timer.startedAt !== null || timer.mode === 'clock');
@@ -254,13 +279,15 @@ function TimerControls({ room }) {
       <button onClick={() => room.send('timer:reset')}><RotateCcw size={17}/> Sıfırla</button>
     </div>
     <div className="adjust">{[-60, -10, 10, 60].map(delta => <button key={delta} disabled={timer.mode === 'clock'} onClick={() => room.send('timer:adjust', { delta: delta * 1000 })}>{delta < 0 ? '−' : '+'}{Math.abs(delta) === 60 ? '1 dk' : '10 sn'}</button>)}</div>
-    <form className="inline-form" key={timer.mode + timer.duration} onSubmit={event => {
+    <form className="inline-form duration-form" key={timer.mode + timer.duration} onSubmit={event => {
       event.preventDefault();
-      const data = new FormData(event.currentTarget);
-      room.send('timer:configure', { mode: data.get('mode'), duration: Math.round(Number(data.get('duration')) * 1000) });
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      const duration = readDuration(form, data);
+      if (duration !== null) room.send('timer:configure', { mode: data.get('mode'), duration });
     }}>
       <label>Mod<select name="mode" defaultValue={timer.mode}>{Object.entries(modes).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
-      <label>Süre (sn)<input name="duration" type="number" min="1" max="86400" defaultValue={timer.duration / 1000} required/></label>
+      <DurationFields duration={timer.duration}/>
       <button>Uygula</button>
     </form>
   </Panel>;
@@ -310,15 +337,17 @@ function Rundown({ room }) {
         </div>
       </li>)}
     </ul>
-    <form className="inline-form" onSubmit={event => {
+    <form className="inline-form duration-form" onSubmit={event => {
       event.preventDefault();
       const form = event.currentTarget;
       const data = new FormData(form);
-      room.send('rundown:add', { name: data.get('name'), duration: Number(data.get('duration')) * 1000 });
+      const duration = readDuration(form, data);
+      if (duration === null) return;
+      room.send('rundown:add', { name: data.get('name'), duration });
       form.reset();
     }}>
       <label>Başlık<input name="name" placeholder="Açılış konuşması" maxLength={80} required/></label>
-      <label>Süre (sn)<input name="duration" type="number" min="1" max="86400" defaultValue="300" required/></label>
+      <DurationFields duration={300_000}/>
       <button><Plus size={17}/> Ekle</button>
     </form>
   </Panel>;
