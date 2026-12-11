@@ -56,3 +56,13 @@ Kanal başına bir Stoat zamanlayıcısı açılır. `close` sayacı duraklatır
 ## Mini sayaç
 
 Kontrol panelindeki Mini sayaç düğmesi odaya bağımsız bir pencereden bağlanır. Yönetici veya izleyici sekmesini kapatsan da mini pencere açık kaldığı sürece süreyi takip edebilirsin. Tarayıcı destekliyorsa mini pencerenin Üstte tut düğmesiyle diğer pencerelerin üstüne sabitleyebilirsin. Sabitlenmiş sayaç, kendisini açan mini pencereye bağlıdır.
+
+## Android
+
+`android/` klasörü Capacitor ile oluşturuldu. Uygulama, `capacitor.config.json` içindeki `server.url` adresinde yayında olan sunucuyu açar. Ön yüzde yapılan değişiklikler, Railway'e yayınlandığında uygulamaya da gelir. APK'yı yeniden derlemek gerekmez.
+
+1. Android SDK kurulu olmalı. `ANDROID_HOME` değişkeni SDK klasörünü göstermeli.
+2. `npx cap sync android` komutu yapılandırmayı Android projesine kopyalar.
+3. `android` klasöründe `.\gradlew.bat assembleDebug` komutunu çalıştır. APK `android/app/build/outputs/apk/debug/app-debug.apk` konumunda oluşur.
+
+Proje yolunda Türkçe karakter olduğu için `android/gradle.properties` dosyasında `android.overridePathCheck=true` satırı bulunur. Gradle 8.14.3, Java 24 ile çalışır.

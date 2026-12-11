@@ -1,0 +1,14 @@
+{
+  "appId": "app.sharetimer",
+  "appName": "ShareTimer",
+  "webDir": "dist",
+  "server": {
+    "url": "https://sharetimer-production.up.railway.app",
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "adjustMarginsForEdgeToEdge": "auto",
+    "backgroundColor": "#110e17"
+  }
+}

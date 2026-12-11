@@ -2,11 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createPortal } from 'react-dom';
 import {
-  AudioLines, ChevronDown, ChevronUp, Clipboard, Clock3, Expand, Eye,
+  AudioLines, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clipboard, Clock3, Expand, Eye,
   Link, ListOrdered, Maximize, MessageSquare, Monitor, Pause, Play, Plus,
   RotateCcw, Share2, SlidersHorizontal, Timer, Trash2, Volume2, X, Zap,
 } from 'lucide-react';
 import QRCode from 'qrcode';
+import { Capacitor } from '@capacitor/core';
+import { Share as NativeShare } from '@capacitor/share';
 import { formatTimer, MAX_MS, themes, timerValue } from '../shared/timer.js';
 import { useClock, useRoom } from './useRoom.js';
 import './style.css';
@@ -14,12 +16,49 @@ import './style.css';
 const themeNames = ['Gece', 'Lavanta', 'Kar', 'Mercan', 'Okyanus', 'Orman', 'Kehribar', 'Neon', 'Arduvaz', 'Gece mavisi', 'Pembe'];
 const tokenKey = id => 'sharetimer:controller:' + id;
 const modes = { down: 'Geri sayım', up: 'İleri sayım', clock: 'Güncel saat' };
+const roomsKey = 'sharetimer:rooms';
+
+// Android uygulamasında mobil arayüz. Tarayıcıda denemek için adrese ?app ekle.
+const isApp = (() => {
+  if (Capacitor.isNativePlatform()) return true;
+  try {
+    if (new URLSearchParams(location.search).has('app')) sessionStorage.setItem('sharetimer:app', '1');
+    return sessionStorage.getItem('sharetimer:app') === '1';
+  } catch {
+    return false;
+  }
+})();
+if (isApp) document.documentElement.classList.add('app');
 
 async function request(path, options) {
   const response = await fetch('/api' + path, options);
   const data = await response.json();
   if (!response.ok) throw Error(data.error ?? 'İşlem tamamlanamadı.');
   return data;
+}
+
+function savedRooms() {
+  try {
+    const list = JSON.parse(localStorage.getItem(roomsKey));
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+function storeRooms(list) {
+  try { localStorage.setItem(roomsKey, JSON.stringify(list.slice(0, 20))); } catch {}
+}
+
+function rememberRoom({ id, code }) {
+  storeRooms([{ id, code, at: Date.now() }, ...savedRooms().filter(room => room.id !== id)]);
+}
+
+async function createRoom(proKey = '') {
+  const room = await request('/rooms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ proKey }) });
+  localStorage.setItem(tokenKey(room.id), room.controllerToken);
+  rememberRoom(room);
+  location.assign('/controller/' + room.id);
 }
 
 function Brand() {
@@ -37,7 +76,7 @@ function Modal({ title, close, children }) {
   </dialog>;
 }
 
-function JoinForm({ initial = '' }) {
+function JoinForm({ initial = '', autoFocus = true }) {
   const [code, setCode] = useState(initial);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -54,7 +93,7 @@ function JoinForm({ initial = '' }) {
     }
   }
   return <form className="stack" onSubmit={join}>
-    <label>6 haneli oda kodu<input autoFocus inputMode="numeric" autoComplete="off" required pattern="[0-9]{6}" maxLength={6} placeholder="000000" value={code} onChange={event => setCode(event.target.value.replace(/\D/g, ''))}/></label>
+    <label>6 haneli oda kodu<input autoFocus={autoFocus} inputMode="numeric" autoComplete="off" required pattern="[0-9]{6}" maxLength={6} placeholder="000000" value={code} onChange={event => setCode(event.target.value.replace(/\D/g, ''))}/></label>
     {error && <p role="alert" className="error">{error}</p>}
     <button className="primary" disabled={busy}>Odaya katıl</button>
   </form>;
@@ -95,9 +134,7 @@ function Landing() {
     setBusy(true);
     setError('');
     try {
-      const room = await request('/rooms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ proKey: accessKey }) });
-      localStorage.setItem(tokenKey(room.id), room.controllerToken);
-      location.assign('/controller/' + room.id);
+      await createRoom(accessKey);
     } catch (failure) {
       setError(failure.message);
       setBusy(false);
@@ -126,6 +163,63 @@ function Landing() {
     </main>
     {join && <Modal title="Odaya katıl" close={() => setJoin(false)}><JoinForm/></Modal>}
   </>;
+}
+
+const savedAt = new Intl.DateTimeFormat('tr', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+function MobileHome() {
+  const [rooms, setRooms] = useState(savedRooms);
+  const [proKey, setProKey] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function create(accessKey = '') {
+    setBusy(true);
+    setError('');
+    try {
+      await createRoom(accessKey);
+    } catch (failure) {
+      setError(failure.message);
+      setBusy(false);
+    }
+  }
+  function forget(id) {
+    const next = rooms.filter(room => room.id !== id);
+    storeRooms(next);
+    setRooms(next);
+  }
+  return <div className="app-screen">
+    <header className="app-bar"><Brand/></header>
+    <main className="app-content stack">
+      <section className="app-card app-hero">
+        <div className="app-hero-icon"><Timer size={28}/></div>
+        <h1>Yeni zamanlayıcı</h1>
+        <p className="muted">Oluştur, kodu paylaş. Herkes aynı süreyi aynı anda görür.</p>
+        <button className="primary big" disabled={busy} onClick={() => create()}><Plus size={20}/> Zamanlayıcı oluştur</button>
+        {error && <p role="alert" className="error">{error}</p>}
+      </section>
+      <section className="app-card">
+        <h2 className="app-card-title"><Eye size={18}/> Koda katıl</h2>
+        <JoinForm autoFocus={false}/>
+      </section>
+      {rooms.length > 0 && <section>
+        <h2 className="list-title">Odalarım</h2>
+        <ul className="room-list">{rooms.map(room => <li key={room.id}>
+          <a href={'/controller/' + room.id}>
+            <span className="room-list-icon"><Timer size={19}/></span>
+            <span><strong>Oda {room.code}</strong><small>{savedAt.format(room.at)}</small></span>
+            <ChevronRight size={19}/>
+          </a>
+          <button className="icon ghost" aria-label={'Oda ' + room.code + ' listeden kaldır'} onClick={() => forget(room.id)}><X size={17}/></button>
+        </li>)}</ul>
+      </section>}
+      <details className="app-pro"><summary>Pro erişimi</summary>
+        <form className="stack" onSubmit={event => { event.preventDefault(); create(proKey); }}>
+          <label>Pro anahtarı<input type="password" required value={proKey} onChange={event => setProKey(event.target.value)}/></label>
+          <button disabled={busy}>Pro oda oluştur</button>
+        </form>
+      </details>
+    </main>
+  </div>;
 }
 
 function Status({ room }) {
@@ -240,10 +334,11 @@ function ClockDisplay({ room, overlay }) {
       {room.state.message && <p role="status" className={room.state.message.large ? 'cue large' : 'cue'}>{room.state.message.text}</p>}
     </div>
     <div className="viewer-bar"><Status room={room}/><div className="button-row">
-      {!overlay && <OverlayLink id={room.state.id} compact/>}
+      {isApp && <button className="icon" aria-label="Geri" onClick={() => history.length > 1 ? history.back() : location.assign('/')}><ChevronLeft size={18}/></button>}
+      {!overlay && !isApp && <OverlayLink id={room.state.id} compact/>}
       {overlay && window.documentPictureInPicture && !pip && <button onClick={pinOverlay}><Monitor size={16}/> Üstte tut</button>}
       <button onClick={enableAudio} disabled={audioEnabled}><Volume2 size={17}/> {audioEnabled ? 'Ses açık' : 'Sesi aç'}</button>
-      {!overlay && <button className="icon" aria-label="Tam ekran" onClick={() => {
+      {!overlay && !isApp && <button className="icon" aria-label="Tam ekran" onClick={() => {
         const change = document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.();
         change?.catch(() => {});
       }}><Maximize size={18}/></button>}
@@ -282,7 +377,10 @@ function Share({ state, close }) {
     {qr && <img src={qr} alt="İzleyici bağlantısı QR kodu" width="180" height="180"/>}
     <div><span className="muted">Oda kodu</span><div className="room-code">{state.code}</div></div>
     <label>İzleyici bağlantısı<input id="viewer-link" value={url} readOnly onFocus={event => event.target.select()}/></label>
-    <button className="primary" onClick={copy}><Clipboard size={17}/> Bağlantıyı kopyala</button>
+    {isApp && <button className="primary" onClick={() => NativeShare.share({
+      title: 'ShareTimer', text: 'ShareTimer odasına katıl. Oda kodu: ' + state.code, url,
+    }).catch(() => {})}><Share2 size={17}/> Paylaş…</button>}
+    <button className={isApp ? '' : 'primary'} onClick={copy}><Clipboard size={17}/> Bağlantıyı kopyala</button>
     {notice && <p role="status">{notice}</p>}
   </div></Modal>;
 }
@@ -463,9 +561,50 @@ function Controller({ room }) {
   </div>;
 }
 
+const appTabs = [
+  ['timer', Timer, 'Sayaç'],
+  ['rundown', ListOrdered, 'Sıra'],
+  ['cue', MessageSquare, 'Mesaj'],
+  ['look', SlidersHorizontal, 'Görünüm'],
+];
+
+function MobileController({ room }) {
+  const [tab, setTab] = useState('timer');
+  const [share, setShare] = useState(false);
+  const { id, code } = room.state;
+  useEffect(() => {
+    if (room.controller) rememberRoom({ id, code });
+  }, [room.controller, id, code]);
+  const panels = {
+    timer: <TimerControls room={room}/>, rundown: <Rundown room={room}/>,
+    cue: <CueControls room={room}/>, look: <Appearance room={room}/>,
+  };
+  return <div className="app-screen has-tabs">
+    <header className="app-bar">
+      <a className="button icon ghost" href="/" aria-label="Ana sayfa"><ChevronLeft size={22}/></a>
+      <div className="app-title"><strong>Oda {code}</strong><Status room={room}/></div>
+      <a className="button icon ghost" href={'/viewer/' + id} aria-label="İzleyici ekranı"><Eye size={20}/></a>
+      <button className="icon ghost" aria-label="Paylaş" onClick={() => setShare(true)}><Share2 size={20}/></button>
+    </header>
+    <main className="app-content">
+      {room.error && <p role="alert" className="error">{room.error}</p>}
+      {room.controller ? <fieldset disabled={!room.online} className="app-fieldset">
+        {appTabs.map(([key]) => <div key={key} hidden={tab !== key}>{panels[key]}</div>)}
+      </fieldset> : <p role="alert" className="error">Bu odayı yönetmek için odayı oluşturduğunuz cihazı kullanın.</p>}
+    </main>
+    {room.controller && <nav className="tab-bar" aria-label="Kontrol bölümleri">
+      {appTabs.map(([key, Icon, label]) => <button key={key} aria-current={tab === key ? 'page' : undefined} onClick={() => setTab(key)}>
+        <Icon size={22}/><span>{label}</span>
+      </button>)}
+    </nav>}
+    {share && <Share state={room.state} close={() => setShare(false)}/>}
+  </div>;
+}
+
 function RoomPage({ id, control, overlay }) {
   const room = useRoom(id, control ? localStorage.getItem(tokenKey(id)) : undefined);
-  if (room.state) return control ? <Controller room={room}/> : <ClockDisplay room={room} overlay={overlay}/>;
+  if (room.state && control) return isApp ? <MobileController room={room}/> : <Controller room={room}/>;
+  if (room.state) return <ClockDisplay room={room} overlay={overlay}/>;
   return <main className="center"><Brand/><p role="status">{room.error || 'Odaya bağlanılıyor…'}</p></main>;
 }
 
@@ -483,7 +622,7 @@ function OpenCode({ code }) {
 
 const path = location.pathname.split('/').filter(Boolean);
 let page = <main className="center"><Brand/><p>Sayfa bulunamadı.</p><a className="button" href="/">Ana sayfa</a></main>;
-if (!path.length) page = <Landing/>;
+if (!path.length) page = isApp ? <MobileHome/> : <Landing/>;
 if (path.length === 2 && ['viewer', 'controller', 'overlay'].includes(path[0])) page = <RoomPage id={path[1]} control={path[0] === 'controller'} overlay={path[0] === 'overlay'}/>;
 if (path.length === 1 && /^\d{6}$/.test(path[0])) page = <OpenCode code={path[0]}/>;
 createRoot(document.getElementById('root')).render(page);

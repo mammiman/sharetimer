@@ -115,3 +115,75 @@ dialog::backdrop{background:#08050bd1}
 .mini-viewer .viewer-bar{padding:4px 7px;flex-wrap:wrap}
 .mini-viewer .viewer-bar button{min-height:32px;padding:3px 6px;font-size:.85rem}
 .pip-error{position:fixed;bottom:48px;left:8px;right:8px;text-align:center;background:#130e1ae8;color:#fff;padding:6px}
+
+/* Android uygulaması */
+.app{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+.app body{user-select:none}
+.app input,.app textarea{user-select:text}
+.app .ghost{background:transparent;border-color:transparent}
+.app .ghost:hover{background:#2b2038}
+.app button,.app .button{min-height:48px;border-radius:14px}
+.app .icon{min-width:44px;min-height:44px}
+.app .big{min-height:56px;width:100%;font-size:1.05rem}
+.app input,.app textarea,.app select{min-height:48px;border-radius:12px;font-size:16px}
+.app-screen{min-height:100dvh;display:flex;flex-direction:column}
+.app-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px;min-height:60px;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px 14px;background:#110e17f2;backdrop-filter:blur(12px);border-bottom:1px solid #251d2e}
+.app-bar .brand{font-size:21px}
+.app-bar .brand span{width:34px;height:34px}
+.has-tabs .app-bar{padding-left:4px}
+.app-title{flex:1;min-width:0;display:grid;gap:1px;padding-left:2px}
+.app-title strong{font:700 1.08rem 'Space Grotesk',system-ui,sans-serif}
+.app-title .status{font-size:.76rem}
+.app-content{flex:1;padding:14px 14px 24px}
+.has-tabs .app-content{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+.app-card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px}
+.app-hero{display:grid;gap:10px;justify-items:center;text-align:center;padding:26px 18px 20px;background:radial-gradient(ellipse at top,#2b1b3d 0%,var(--panel) 70%)}
+.app-hero-icon{display:grid;place-items:center;width:58px;height:58px;border-radius:18px;background:var(--accent);color:var(--ink);margin-bottom:4px}
+.app-hero h1{font:700 1.7rem 'Space Grotesk',system-ui,sans-serif;letter-spacing:-.03em}
+.app-hero p{line-height:1.5;margin-bottom:8px}
+.app-card-title{display:flex;align-items:center;gap:8px;font-size:1.05rem;margin-bottom:12px}
+.app-card-title svg{color:var(--accent)}
+.app-card form input{text-align:center;letter-spacing:.3em;font:700 1.4rem 'Space Grotesk',system-ui,sans-serif}
+.app-card form label{font-size:0;gap:0}
+.list-title{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:8px 4px 8px}
+.room-list{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.room-list li{display:flex;align-items:center;padding-right:6px}
+.room-list li+li{border-top:1px solid var(--line)}
+.room-list a{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:12px 6px 12px 14px;color:inherit;text-decoration:none}
+.room-list a>span:nth-child(2){flex:1;display:grid;gap:2px}
+.room-list small{color:var(--muted)}
+.room-list a>svg{color:var(--muted)}
+.room-list-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#2b2038;color:var(--accent)}
+.app-pro{color:var(--muted);padding:6px 4px}
+.app-pro summary{cursor:pointer;padding:8px 0}
+.app-pro form{margin-top:8px;color:#f5f1fc}
+.app-fieldset{border:0;padding:0;margin:0;min-inline-size:0}
+.app .panel{background:transparent;border:0;padding:0}
+.app .panel>h2{font:700 1.45rem 'Space Grotesk',system-ui,sans-serif;margin:2px 2px 14px}
+.app .panel>h2 svg{display:none}
+.app .control-digits{font-size:min(19vw,5.5rem);padding:28px 0 22px;background:var(--panel);border:1px solid var(--line);border-radius:24px;margin-bottom:12px}
+.app .timer-actions button{min-height:60px;font-size:1.08rem;border-radius:18px}
+.app .adjust{gap:8px;margin:12px 0 22px}
+.app .adjust button{min-height:46px;border-radius:12px}
+.app .inline-form,.app .duration-form{grid-template-columns:1fr;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px}
+.app .duration-form>.duration-fields,.app .duration-form>button{grid-row:auto;grid-column:auto}
+.app .duration-fields input{text-align:center}
+.app .rundown{gap:8px;margin:0 0 14px}
+.app .rundown li{padding:12px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.app .rundown li>div:first-child{flex:1 1 100%}
+.app .rundown li .button-row{width:100%}
+.app .rundown li .button-row>button:first-child{flex:1}
+.app .panel>.primary{width:100%;margin-bottom:12px}
+.app .panel>.stack,.app .panel>form.stack{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px}
+.app .panel .stack .inline-form{background:transparent;border:0;padding:0}
+.app .panel form .button-row>button{flex:1}
+.tab-bar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:#17121ff5;backdrop-filter:blur(12px);border-top:1px solid #2a2133}
+.tab-bar button{flex-direction:column;gap:3px;min-height:60px;padding:6px 2px;border:0;background:transparent;color:var(--muted);font-size:.74rem;font-weight:600}
+.tab-bar button svg{padding:3px 16px;box-sizing:content-box;border-radius:99px;transition:background .15s}
+.tab-bar button[aria-current=page]{color:#f5f1fc}
+.tab-bar button[aria-current=page] svg{background:#3a2a4d;color:var(--accent)}
+.tab-bar button:hover{background:transparent}
+.app .viewer{padding-top:calc(30px + env(safe-area-inset-top))}
+.app .viewer-bar{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.app dialog{border-radius:24px}
+.app .app-card form .primary{background:#2b2038;color:#f5f1fc;border-color:var(--line)}
