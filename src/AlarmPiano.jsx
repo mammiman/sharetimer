@@ -33,15 +33,8 @@ export function AlarmPiano({ room }) {
   }
 
   function key(note) {
-    return <button key={note} type="button" aria-label={note} onPointerDown={event => {
-      event.preventDefault();
-      press(note);
-    }} onKeyDown={event => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        press(note);
-      }
-    }}>{note.startsWith('C') && !note.includes('#') ? <span>{note}</span> : null}</button>;
+    // click, kaydırma (pan) sonrasında tetiklenmez; klavyeyle de çalışır.
+    return <button key={note} type="button" aria-label={note} onClick={() => press(note)}>{note.startsWith('C') && !note.includes('#') ? <span>{note}</span> : null}</button>;
   }
 
   return <section className="panel alarm-panel">
