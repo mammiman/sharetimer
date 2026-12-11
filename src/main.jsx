@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import {
   AudioLines, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clipboard, Clock3, Expand, Eye,
   Link, ListOrdered, Maximize, MessageSquare, Monitor, Pause, Play, Plus,
-  RotateCcw, Share2, SlidersHorizontal, Timer, Trash2, Volume2, X, Zap,
+  Music, RotateCcw, Share2, SlidersHorizontal, Timer, Trash2, Volume2, X, Zap,
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { Capacitor } from '@capacitor/core';
@@ -12,6 +12,7 @@ import { Share as NativeShare } from '@capacitor/share';
 import { formatTimer, MAX_MS, themes, timerValue } from '../shared/timer.js';
 import { useClock, useRoom } from './useRoom.js';
 import { playBeep, playMelody } from './alarmSound.js';
+import { AlarmPiano } from './AlarmPiano.jsx';
 import './style.css';
 
 const themeNames = ['Gece', 'Lavanta', 'Kar', 'Mercan', 'Okyanus', 'Orman', 'Kehribar', 'Neon', 'Arduvaz', 'Gece mavisi', 'Pembe'];
@@ -552,7 +553,7 @@ function Controller({ room }) {
     {room.error && <p role="alert" className="error">{room.error}</p>}
     {room.controller ? <fieldset disabled={!room.online} className="controller-grid">
       <div className="stack"><TimerControls room={room}/><Rundown room={room}/></div>
-      <div className="stack"><CueControls room={room}/><Appearance room={room}/></div>
+      <div className="stack"><CueControls room={room}/><AlarmPiano room={room}/><Appearance room={room}/></div>
     </fieldset> : <p role="alert" className="error">Bu odayı yönetmek için odayı oluşturduğunuz tarayıcıyı kullanın.</p>}
     {share && <Share state={room.state} close={() => setShare(false)}/>}
   </div>;
@@ -562,6 +563,7 @@ const appTabs = [
   ['timer', Timer, 'Sayaç'],
   ['rundown', ListOrdered, 'Sıra'],
   ['cue', MessageSquare, 'Mesaj'],
+  ['alarm', Music, 'Alarm'],
   ['look', SlidersHorizontal, 'Görünüm'],
 ];
 
@@ -574,7 +576,7 @@ function MobileController({ room }) {
   }, [room.controller, id, code]);
   const panels = {
     timer: <TimerControls room={room}/>, rundown: <Rundown room={room}/>,
-    cue: <CueControls room={room}/>, look: <Appearance room={room}/>,
+    cue: <CueControls room={room}/>, alarm: <AlarmPiano room={room}/>, look: <Appearance room={room}/>,
   };
   return <div className="app-screen has-tabs">
     <header className="app-bar">

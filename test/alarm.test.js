@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NOTES, PRESETS, noteFrequency, validNotes } from '../shared/alarm.js';
+import { NOTES, PRESETS, appendNote, noteFrequency, validNotes } from '../shared/alarm.js';
 
 test('nota tablosu C4–C6, 25 nota', () => {
   assert.equal(NOTES.length, 25);
@@ -29,4 +29,12 @@ test('validNotes', () => {
 test('örnek melodiler geçerli ve adlı', () => {
   assert.deepEqual(PRESETS.map(preset => preset.name), ['Yükselen', 'Alçalan', 'Kapı zili', 'Üçlü uyarı', 'Gong', 'Neşeli']);
   for (const preset of PRESETS) assert.ok(preset.notes.length > 0 && validNotes(preset.notes), preset.name);
+});
+
+test('appendNote 12 notada durur ve listeyi değiştirmez', () => {
+  const draft = ['C5'];
+  assert.deepEqual(appendNote(draft, 'E5'), ['C5', 'E5']);
+  assert.deepEqual(draft, ['C5']);
+  const full = Array(12).fill('C5');
+  assert.equal(appendNote(full, 'E5'), full);
 });

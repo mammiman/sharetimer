@@ -15,6 +15,11 @@ export function validNotes(notes) {
   return Array.isArray(notes) && notes.length <= MAX_NOTES && notes.every(note => known.has(note));
 }
 
+// Taslağa nota ekler; sınır doluysa aynı listeyi döndürür.
+export function appendNote(notes, note) {
+  return notes.length >= MAX_NOTES ? notes : [...notes, note];
+}
+
 export const PRESETS = [
   { name: 'Yükselen', notes: ['C5', 'E5', 'G5', 'C6'] },
   { name: 'Alçalan', notes: ['C6', 'G5', 'E5', 'C5'] },
