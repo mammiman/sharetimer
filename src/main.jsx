@@ -13,6 +13,7 @@ import { formatTimer, MAX_MS, themes, timerValue } from '../shared/timer.js';
 import { useClock, useRoom } from './useRoom.js';
 import { playBeep, playMelody } from './alarmSound.js';
 import { AlarmPiano } from './AlarmPiano.jsx';
+import { loadPiano } from './pianoSamples.js';
 import './style.css';
 
 const themeNames = ['Gece', 'Lavanta', 'Kar', 'Mercan', 'Okyanus', 'Orman', 'Kehribar', 'Neon', 'Arduvaz', 'Gece mavisi', 'Pembe'];
@@ -284,6 +285,7 @@ function ClockDisplay({ room, overlay }) {
     try {
       await audio.current.resume();
       setAudioEnabled(true);
+      loadPiano(audio.current).then(loaded => { pianoSamples.current = loaded; });
     } catch {
       setAudioEnabled(false);
     }
@@ -296,6 +298,7 @@ function ClockDisplay({ room, overlay }) {
   }, []);
 
   const alarmNotes = useRef([]);
+  const pianoSamples = useRef(null);
   alarmNotes.current = room.state.alarm?.notes ?? [];
   const countdownNear = endAt !== null && now >= endAt - 950;
   useEffect(() => {
@@ -313,7 +316,7 @@ function ClockDisplay({ room, overlay }) {
         const context = audio.current;
         if (context?.state !== 'running') return;
         if (kind === 'cue') playBeep(context);
-        else playMelody(context, alarmNotes.current);
+        else playMelody(context, alarmNotes.current, pianoSamples.current);
       }, Math.max(0, delay));
     };
     const cue = schedule(signal?.at, signal?.kind ?? 'end');

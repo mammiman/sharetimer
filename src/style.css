@@ -208,3 +208,4 @@ dialog::backdrop{background:#08050bd1}
 .app .alarm-panel .piano-white>button{min-height:0}
 .app .alarm-panel .piano-black>button{min-height:0;min-width:0}
 .controller-grid>*,.alarm-panel{min-width:0}
+.credit{font-size:.75rem;margin-top:10px}.credit a{color:inherit}

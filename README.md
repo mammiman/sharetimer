@@ -67,3 +67,9 @@ Kontrol panelindeki Mini sayaç düğmesi odaya bağımsız bir pencereden bağl
 3. `android` klasöründe `.\gradlew.bat assembleDebug` komutunu çalıştır. APK `android/app/build/outputs/apk/debug/app-debug.apk` konumunda oluşur.
 
 Proje yolunda Türkçe karakter olduğu için `android/gradle.properties` dosyasında `android.overridePathCheck=true` satırı bulunur. Gradle 8.14.3, Java 24 ile çalışır.
+
+## Alarm piyanosu
+
+Yönetici kontrol panelinin Alarm bölümünde en fazla 12 notalık bir melodi oluşturur ya da örnek melodilerden birini seçer. Melodi sayaç bittiğinde tüm izleyicilerde çalar. İzleyicinin önce Sesi aç düğmesine basması gerekir. Notalar `public/piano/` klasöründeki gerçek piyano kayıtlarıyla çalınır. Her nota en yakın kaydın perdesi kaydırılarak üretilir. Kayıtlar yüklenemezse sentez ses kullanılır.
+
+Piyano kayıtları [Salamander Grand Piano](https://archive.org/details/SalamanderGrandPianoV3) setinden alınmıştır (Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). Dosyalar [Tone.js örnek kayıtlarından](https://tonejs.github.io/audio/salamander/) indirildi.

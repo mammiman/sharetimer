@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Music, Play, Save, Trash2, Undo2 } from 'lucide-react';
 import { MAX_NOTES, NOTES, PRESETS, appendNote, sameNotes as same, syncDraft } from '../shared/alarm.js';
 import { playMelody } from './alarmSound.js';
+import { loadPiano } from './pianoSamples.js';
 
 const whiteKeys = NOTES.filter(note => !note.includes('#'));
 const sharpOf = note => NOTES.includes(note[0] + '#' + note.slice(1)) ? note[0] + '#' + note.slice(1) : null;
@@ -25,15 +26,28 @@ export function AlarmPiano({ room }) {
     audio.current = null;
   }, []);
 
-  function play(notes) {
+  function context() {
     const AudioConstructor = window.AudioContext || window.webkitAudioContext;
-    if (!AudioConstructor) return;
+    if (!AudioConstructor) return null;
     try {
       audio.current ??= new AudioConstructor();
     } catch {
-      return;
+      return null;
     }
-    audio.current.resume().then(() => playMelody(audio.current, notes)).catch(() => {});
+    return audio.current;
+  }
+
+  // Kutuya ilk dokunuşta kayıtları indirmeye başla; tuş bırakılana kadar hazır olabilir.
+  function preload() {
+    const current = context();
+    if (current) loadPiano(current);
+  }
+
+  function play(notes) {
+    const current = context();
+    if (!current) return;
+    Promise.all([current.resume(), loadPiano(current)])
+      .then(([, samples]) => playMelody(current, notes, samples)).catch(() => {});
   }
 
   function press(note) {
@@ -49,7 +63,7 @@ export function AlarmPiano({ room }) {
     }}>{note.startsWith('C') && !note.includes('#') ? <span>{note}</span> : null}</button>;
   }
 
-  return <section className="panel alarm-panel">
+  return <section className="panel alarm-panel" onPointerDownCapture={preload}>
     <h2><Music size={19}/> Alarm</h2>
     <div className="alarm-draft" aria-live="polite">
       {draft.length ? draft.map((note, index) => <span key={index} className="chip">{note}</span>) : <span className="muted">Varsayılan bip</span>}
@@ -76,5 +90,6 @@ export function AlarmPiano({ room }) {
       <button type="button" disabled={!draft.length} onClick={() => setDraft([])}><Trash2 size={16}/> Temizle</button>
       <button type="button" className="primary" disabled={same(draft, saved)} onClick={() => room.send('alarm:update', { notes: draft })}><Save size={17}/> Kaydet</button>
     </div>
+    <p className="muted credit">Piyano sesleri: Salamander Grand Piano, Alexander Holm (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>)</p>
   </section>;
 }

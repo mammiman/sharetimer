@@ -1,6 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NOTES, PRESETS, appendNote, noteFrequency, sameNotes, syncDraft, validNotes } from '../shared/alarm.js';
+import { NOTES, PRESETS, SAMPLE_FILES, appendNote, noteFrequency, sameNotes, sampleFor, syncDraft, validNotes } from '../shared/alarm.js';
+
+test('piyano kayıtları: 9 dosya, her nota en yakın kayıttan çalar', () => {
+  assert.deepEqual(SAMPLE_FILES, ['C4', 'Ds4', 'Fs4', 'A4', 'C5', 'Ds5', 'Fs5', 'A5', 'C6']);
+  assert.deepEqual(sampleFor('C4'), { file: 'C4', rate: 1 });
+  assert.deepEqual(sampleFor('D#5'), { file: 'Ds5', rate: 1 });
+  const up = sampleFor('C#4');
+  assert.equal(up.file, 'C4');
+  assert.ok(Math.abs(up.rate - 2 ** (1 / 12)) < 1e-12);
+  const down = sampleFor('D4');
+  assert.equal(down.file, 'Ds4');
+  assert.ok(Math.abs(down.rate - 2 ** (-1 / 12)) < 1e-12);
+  for (const note of NOTES) {
+    const { rate } = sampleFor(note);
+    assert.ok(rate >= 2 ** (-1 / 12) - 1e-12 && rate <= 2 ** (1 / 12) + 1e-12, note);
+  }
+});
 
 test('nota tablosu C4–C6, 25 nota', () => {
   assert.equal(NOTES.length, 25);

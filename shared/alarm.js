@@ -20,6 +20,20 @@ export function appendNote(notes, note) {
   return notes.length >= MAX_NOTES ? notes : [...notes, note];
 }
 
+// Salamander Grand Piano kayıtları (public/piano/<dosya>.mp3), üç yarım tonda bir.
+export const SAMPLE_FILES = ['C4', 'Ds4', 'Fs4', 'A4', 'C5', 'Ds5', 'Fs5', 'A5', 'C6'];
+const sampleIndex = SAMPLE_FILES.map(file => NOTES.indexOf(file.replace('s', '#')));
+
+// Notayı en yakın kayıttan, perdesini kaydırarak çal.
+export function sampleFor(note) {
+  const index = NOTES.indexOf(note);
+  let best = 0;
+  for (let i = 1; i < sampleIndex.length; i++) {
+    if (Math.abs(sampleIndex[i] - index) < Math.abs(sampleIndex[best] - index)) best = i;
+  }
+  return { file: SAMPLE_FILES[best], rate: 2 ** ((index - sampleIndex[best]) / 12) };
+}
+
 export function sameNotes(left, right) {
   return left.length === right.length && left.every((note, index) => note === right[index]);
 }
