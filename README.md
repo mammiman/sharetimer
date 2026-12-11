@@ -20,6 +20,7 @@ Kayıt gerektirmeyen senkronize zamanlayıcı. React/Vite ön yüzü ve Express/
 | `timer:adjust` | `{delta}` milisaniye |
 | `timer:configure` | `{mode, duration}` |
 | `message:send` | `{text, large, flash}`, boş metin mevcut mesajı temizler |
+| `alarm:update` | `{notes}`, en fazla 12 nota (C4–C6). Boş liste varsayılan bip demektir. Sayaç bitince izleyicilerde çalar. |
 | `appearance:update` | `{theme, bg, fg, progress, output}` |
 | `rundown:start` | Boş nesne. İlk öğeyi başlatır. |
 | `rundown:add`, `rundown:remove`, `rundown:move`, `rundown:select` | Sırasıyla `{name,duration}`, `{id}`, `{id,direction}`, `{id,start?}` |

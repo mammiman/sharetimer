@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import { createStoatHandler, startStoatBot } from './stoat.js';
 import { MAX_MS, timerValue, themes } from '../shared/timer.js';
+import { validNotes } from '../shared/alarm.js';
 
 const app = express();
 const server = createServer(app);
@@ -35,7 +36,7 @@ function createRoom(duration = 300_000, plan = 'free') {
     id, code, plan,
     revision: 0, timer: initialTimer('down', duration), message: null, signal: null,
     appearance: { theme: 'gece', bg: '', fg: '', progress: true, output: 'normal' },
-    rundown: [], activeItem: null,
+    rundown: [], activeItem: null, alarm: { notes: [] },
   };
   rooms.set(id, { controllerToken, state, touchedAt: Date.now(), timeout: null });
   codes.set(code, id);
@@ -67,8 +68,8 @@ function snapshot(room) {
   return { ...room.state, serverTime: Date.now() };
 }
 
-function signal(state, at) {
-  state.signal = { id: randomBytes(8).toString('hex'), at };
+function signal(state, at, kind = 'end') {
+  state.signal = { id: randomBytes(8).toString('hex'), at, kind };
 }
 
 function loadRundownItem(state, item, startedAt = null) {
@@ -156,13 +157,17 @@ const commands = {
   'message:send'(state, data, now) {
     if (typeof data.text !== 'string' || data.text.length > 200) throw Error('Mesaj en fazla 200 karakter olabilir.');
     state.message = data.text.trim() ? { text: data.text.trim(), large: data.large === true } : null;
-    if (data.flash === true) signal(state, now + 250);
+    if (data.flash === true) signal(state, now + 250, 'cue');
   },
   'appearance:update'(state, data) {
     const { theme, bg, fg, progress, output } = data;
     if (!Object.hasOwn(themes, theme) || !color(bg) || !color(fg) || typeof progress !== 'boolean' ||
         !['normal', 'chroma', 'transparent'].includes(output)) throw Error('Geçersiz görünüm.');
     state.appearance = { theme, bg, fg, progress, output };
+  },
+  'alarm:update'(state, data) {
+    if (!validNotes(data.notes)) throw Error('Geçersiz alarm melodisi.');
+    state.alarm = { notes: [...data.notes] };
   },
   'rundown:add'(state, data) {
     const name = typeof data.name === 'string' ? data.name.trim() : '';
