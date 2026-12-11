@@ -20,6 +20,15 @@ export function appendNote(notes, note) {
   return notes.length >= MAX_NOTES ? notes : [...notes, note];
 }
 
+export function sameNotes(left, right) {
+  return left.length === right.length && left.every((note, index) => note === right[index]);
+}
+
+// Kayıtlı melodi değişince: taslak eski kayıtla aynıysa (dokunulmamışsa) yeni kaydı al.
+export function syncDraft(draft, previousSaved, nextSaved) {
+  return sameNotes(draft, previousSaved) ? nextSaved : draft;
+}
+
 export const PRESETS = [
   { name: 'Yükselen', notes: ['C5', 'E5', 'G5', 'C6'] },
   { name: 'Alçalan', notes: ['C6', 'G5', 'E5', 'C5'] },

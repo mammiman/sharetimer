@@ -1,11 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Music, Play, Save, Trash2, Undo2 } from 'lucide-react';
-import { MAX_NOTES, NOTES, PRESETS, appendNote } from '../shared/alarm.js';
+import { MAX_NOTES, NOTES, PRESETS, appendNote, sameNotes as same, syncDraft } from '../shared/alarm.js';
 import { playMelody } from './alarmSound.js';
 
 const whiteKeys = NOTES.filter(note => !note.includes('#'));
 const sharpOf = note => NOTES.includes(note[0] + '#' + note.slice(1)) ? note[0] + '#' + note.slice(1) : null;
-const same = (left, right) => left.length === right.length && left.every((note, index) => note === right[index]);
 
 export function AlarmPiano({ room }) {
   const saved = room.state.alarm?.notes ?? [];
@@ -15,15 +14,25 @@ export function AlarmPiano({ room }) {
 
   // Kayıtlı melodi başka yerden değişirse ve taslak dokunulmamışsa taslağı güncelle.
   useEffect(() => {
-    if (same(saved, lastSaved.current)) return;
-    setDraft(current => same(current, lastSaved.current) ? saved : current);
+    const previous = lastSaved.current;
+    if (same(saved, previous)) return;
     lastSaved.current = saved;
+    setDraft(current => syncDraft(current, previous, saved));
   }, [saved]);
+
+  useEffect(() => () => {
+    audio.current?.close().catch(() => {});
+    audio.current = null;
+  }, []);
 
   function play(notes) {
     const AudioConstructor = window.AudioContext || window.webkitAudioContext;
     if (!AudioConstructor) return;
-    audio.current ??= new AudioConstructor();
+    try {
+      audio.current ??= new AudioConstructor();
+    } catch {
+      return;
+    }
     audio.current.resume().then(() => playMelody(audio.current, notes)).catch(() => {});
   }
 
@@ -34,7 +43,10 @@ export function AlarmPiano({ room }) {
 
   function key(note) {
     // click, kaydırma (pan) sonrasında tetiklenmez; klavyeyle de çalışır.
-    return <button key={note} type="button" aria-label={note} onClick={() => press(note)}>{note.startsWith('C') && !note.includes('#') ? <span>{note}</span> : null}</button>;
+    return <button key={note} type="button" aria-label={note} onClick={() => press(note)} onKeyDown={event => {
+      // Basılı tutulan Enter/Boşluk notayı tekrar tekrar eklemesin.
+      if (event.repeat) event.preventDefault();
+    }}>{note.startsWith('C') && !note.includes('#') ? <span>{note}</span> : null}</button>;
   }
 
   return <section className="panel alarm-panel">

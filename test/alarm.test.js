@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NOTES, PRESETS, appendNote, noteFrequency, validNotes } from '../shared/alarm.js';
+import { NOTES, PRESETS, appendNote, noteFrequency, sameNotes, syncDraft, validNotes } from '../shared/alarm.js';
 
 test('nota tablosu C4–C6, 25 nota', () => {
   assert.equal(NOTES.length, 25);
@@ -37,4 +37,16 @@ test('appendNote 12 notada durur ve listeyi değiştirmez', () => {
   assert.deepEqual(draft, ['C5']);
   const full = Array(12).fill('C5');
   assert.equal(appendNote(full, 'E5'), full);
+});
+test('sameNotes sırayı ve uzunluğu karşılaştırır', () => {
+  assert.equal(sameNotes(['C5', 'E5'], ['C5', 'E5']), true);
+  assert.equal(sameNotes(['C5', 'E5'], ['E5', 'C5']), false);
+  assert.equal(sameNotes(['C5'], ['C5', 'E5']), false);
+});
+
+test('syncDraft dokunulmamış taslağı yeni kayda çeker, düzenleneni korur', () => {
+  const previous = ['C5'];
+  const next = ['C4', 'G4', 'C5'];
+  assert.deepEqual(syncDraft(['C5'], previous, next), next);
+  assert.deepEqual(syncDraft(['C5', 'E5'], previous, next), ['C5', 'E5']);
 });

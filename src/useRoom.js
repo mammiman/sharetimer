@@ -76,7 +76,7 @@ export function useRoom(roomId, controllerToken) {
     if (!socket?.connected || !online) return setError('Bağlantı yeniden kurulduğunda tekrar deneyin.');
     setError('');
     socket.timeout(5000).emit(event, data, (failure, reply) => {
-      if (failure || reply?.error) setError(reply?.error ?? 'İşlem onayı alınamadı.');
+      if (failure || reply?.error) setError(reply?.error ?? 'Sunucudan yanıt gelmedi. Bağlantı yavaş olabilir ya da sunucu bu işlemi henüz desteklemiyor olabilir.');
     });
   }
 
