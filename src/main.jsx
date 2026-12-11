@@ -11,6 +11,7 @@ import { Capacitor } from '@capacitor/core';
 import { Share as NativeShare } from '@capacitor/share';
 import { formatTimer, MAX_MS, themes, timerValue } from '../shared/timer.js';
 import { useClock, useRoom } from './useRoom.js';
+import { playBeep, playMelody } from './alarmSound.js';
 import './style.css';
 
 const themeNames = ['Gece', 'Lavanta', 'Kar', 'Mercan', 'Okyanus', 'Orman', 'Kehribar', 'Neon', 'Arduvaz', 'Gece mavisi', 'Pembe'];
@@ -293,9 +294,11 @@ function ClockDisplay({ room, overlay }) {
     audio.current?.close().catch(() => {});
   }, []);
 
+  const alarmNotes = useRef([]);
+  alarmNotes.current = room.state.alarm?.notes ?? [];
   const countdownNear = endAt !== null && now >= endAt - 950;
   useEffect(() => {
-    const schedule = at => {
+    const schedule = (at, kind) => {
       if (at === null || at === undefined || seen.current.has(at)) return;
       const delay = at - (performance.now() + room.clock.current.offset);
       if (delay < -1500) return;
@@ -308,23 +311,17 @@ function ClockDisplay({ room, overlay }) {
         flashTimeout.current = setTimeout(() => setFlash(false), 850);
         const context = audio.current;
         if (context?.state !== 'running') return;
-        const tone = context.createOscillator();
-        const volume = context.createGain();
-        tone.frequency.value = 740;
-        volume.gain.setValueAtTime(0.15, context.currentTime);
-        volume.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.42);
-        tone.connect(volume).connect(context.destination);
-        tone.start();
-        tone.stop(context.currentTime + 0.44);
+        if (kind === 'cue') playBeep(context);
+        else playMelody(context, alarmNotes.current);
       }, Math.max(0, delay));
     };
-    const cue = schedule(signal?.at);
-    const countdown = countdownNear ? schedule(endAt) : undefined;
+    const cue = schedule(signal?.at, signal?.kind ?? 'end');
+    const countdown = countdownNear ? schedule(endAt, 'end') : undefined;
     return () => {
       clearTimeout(cue);
       clearTimeout(countdown);
     };
-  }, [signal?.at, endAt, countdownNear, room.clock]);
+  }, [signal?.at, signal?.kind, endAt, countdownNear, room.clock]);
   const [bg, fg] = themes[appearance.theme];
   const background = appearance.output === 'transparent' ? 'transparent' : appearance.output === 'chroma' ? '#00ff00' : appearance.bg || bg;
   const screen = <main className={'viewer ' + (overlay ? 'mini-viewer ' : '') + (flash ? 'flash' : '')} style={{ '--viewer-bg': background, '--viewer-fg': appearance.fg || fg }}>
