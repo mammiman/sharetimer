@@ -1,0 +1,48 @@
+import { CIRCUITS } from './circuits.js';
+import { timerValue } from '../shared/timer.js';
+
+export const CIRCUIT_LIMITS_MIN = [3, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180];
+
+export function pickCircuit(durationMs) {
+  const minutes = durationMs / 60000;
+  const i = CIRCUIT_LIMITS_MIN.findIndex(limit => limit >= minutes);
+  return CIRCUITS[i === -1 ? CIRCUITS.length - 1 : i];
+}
+
+const cache = new Map();
+
+export function trackGeometry(circuit) {
+  const hit = cache.get(circuit.id);
+  if (hit) return hit;
+  const { pts } = circuit;
+  const cum = [0];
+  for (let i = 1; i <= pts.length; i++) {
+    const a = pts[i - 1], b = pts[i % pts.length];
+    cum.push(cum[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]));
+  }
+  const d = `M ${pts.map(([x, y]) => `${x} ${y}`).join(' L ')} Z`;
+  const geometry = { d, pts, cum, total: cum[pts.length] };
+  cache.set(circuit.id, geometry);
+  return geometry;
+}
+
+export function pointAt({ pts, cum, total }, fraction) {
+  const f = Math.min(1, Math.max(0, fraction));
+  if (f === 0) return pts[0];
+  const target = f * total;
+  let lo = 0, hi = pts.length;
+  while (lo < hi - 1) {
+    const mid = (lo + hi) >> 1;
+    if (cum[mid] <= target) lo = mid; else hi = mid;
+  }
+  const a = pts[lo], b = pts[(lo + 1) % pts.length];
+  const seg = cum[lo + 1] - cum[lo];
+  const t = seg > 0 ? (target - cum[lo]) / seg : 0;
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+}
+
+export function travelled(timer, now) {
+  if (timer.mode === 'clock' || !(timer.duration > 0)) return null;
+  const ratio = timerValue(timer, now) / timer.duration;
+  return Math.min(1, Math.max(0, timer.mode === 'down' ? 1 - ratio : ratio));
+}
