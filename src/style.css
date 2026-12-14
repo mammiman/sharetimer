@@ -126,6 +126,7 @@ dialog::backdrop{background:#050506d9}
 @media(prefers-reduced-motion:reduce){.viewer.flash::after{animation:none}}
 .viewer{isolation:isolate}
 .viewer .race-track{color:var(--green)}
+.viewer.out-chroma .race-track{color:var(--viewer-fg)}
 .viewer.phase-green progress,.viewer.phase-green .race-track{color:var(--green)}
 .viewer.phase-yellow progress,.viewer.phase-yellow .race-track{color:var(--yellow)}
 .viewer.phase-red progress,.viewer.phase-red .race-track{color:var(--accent)}
