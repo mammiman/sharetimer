@@ -75,16 +75,17 @@ dialog::backdrop{background:#050506d9}
 .room-code{font-size:2.4rem;letter-spacing:.13em;margin-top:5px}
 .center{min-height:100dvh;padding:24px;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center}
 .workspace{padding-bottom:28px}
-.race-strip{display:flex;align-items:center;min-height:40px;overflow-x:auto;white-space:nowrap;background:var(--accent-strong);color:#fff;font:700 .95rem var(--display);letter-spacing:.06em}
-.race-strip>*{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;text-decoration:none;cursor:pointer;flex:none}
+.race-strip{display:flex;align-items:center;min-height:40px;padding-inline:max(0px,calc((100% - 1120px)/2));overflow-x:auto;white-space:nowrap;background:var(--accent-strong);color:#fff;font:700 .95rem var(--display);letter-spacing:.06em}
+.race-strip>*{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;text-decoration:none;cursor:pointer;flex:none;gap:0}
 .race-strip>*+*::before{content:'|';margin-right:14px;margin-left:-14px;opacity:.45}
 .race-strip>a:hover,.race-strip>button:hover:not(:disabled){background:var(--accent-strong-hi);text-decoration:underline}
 .race-strip>button:disabled{opacity:.6;cursor:default}
+.race-strip>button:disabled:hover{background:transparent}
+@media(max-width:560px){.race-strip{flex-wrap:wrap;justify-content:center;white-space:normal;overflow-x:visible;column-gap:4px;row-gap:0}.race-strip>*+*::before{display:none}}
 .race-strip>:focus-visible{outline:2px solid #fff;outline-offset:-4px}
 .workspace>.race-strip{margin-bottom:4px}
 .workspace-head{margin:16px 0 18px;flex-wrap:wrap}
 .workspace-head h1{font:900 clamp(2.1rem,5.5vw,3.4rem)/1 var(--display);text-transform:uppercase;letter-spacing:-.015em}
-.workspace-head .muted{font-family:var(--display);text-transform:uppercase;letter-spacing:.1em;font-size:.9rem}
 .controller-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;border:0;padding:0;margin:0;min-inline-size:0}
 .panel h2{display:flex;align-items:center;gap:9px;font:900 1.2rem var(--display);text-transform:uppercase;letter-spacing:.045em;margin-bottom:14px}
 .panel h2::before,.app .panel>h2::before{content:'';flex:none;width:16px;height:.95em;background:var(--accent);clip-path:polygon(45% 0,100% 0,55% 100%,0 100%)}
@@ -103,9 +104,9 @@ dialog::backdrop{background:#050506d9}
 .rundown{padding:0;list-style:none;display:grid;gap:0}
 .rundown li{position:relative;display:flex;align-items:flex-start;flex-wrap:wrap;gap:7px 10px;--pad:9px;padding:var(--pad) 0;overflow-wrap:anywhere}
 .rundown li::before{content:"";position:absolute;left:calc(2.2rem + 15px);top:0;bottom:0;width:2px;background:var(--line-hi)}
-.rundown li:first-child::before{top:calc(var(--pad) + 11.2px)}.rundown li:last-child::before{bottom:auto;height:calc(var(--pad) + 11.2px)}.rundown li:only-child::before{display:none}.rundown .button-row{position:relative;z-index:1}
+.rundown li:first-child::before{top:calc(var(--pad) + .7rem)}.rundown li:last-child::before{bottom:auto;height:calc(var(--pad) + .7rem)}.rundown li:only-child::before{display:none}.rundown .button-row{position:relative;z-index:1}
 .step-no{flex:0 0 2.2rem;font:italic 700 1.4rem/1.4rem var(--display);font-variant-numeric:tabular-nums;color:var(--muted);text-align:right}
-.step-dot{margin-top:5.2px;position:relative;z-index:1;flex:0 0 12px;width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:2px solid var(--line-hi);background:var(--bg)}
+.step-dot{margin-top:calc(.7rem - 6px);position:relative;z-index:1;flex:0 0 12px;width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:2px solid var(--line-hi);background:var(--bg)}
 .step-body{flex:1 1 8rem;min-width:0}
 .step.done .step-dot{background:var(--fg);border-color:var(--fg)}
 .step.active .step-dot{border-color:var(--accent);background:var(--bg);box-shadow:0 0 8px 2px rgba(255,30,45,.55)}
