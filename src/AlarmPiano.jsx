@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Music, Play, Save, Trash2, Undo2 } from 'lucide-react';
+import { Play, Save, Trash2, Undo2 } from 'lucide-react';
 import { MAX_NOTES, NOTES, PRESETS, appendNote, sameNotes as same, syncDraft } from '../shared/alarm.js';
 import { playMelody } from './alarmSound.js';
 import { loadPiano } from './pianoSamples.js';
@@ -64,7 +64,7 @@ export function AlarmPiano({ room }) {
   }
 
   return <section className="panel alarm-panel" onPointerDownCapture={preload}>
-    <h2><Music size={19}/> Alarm</h2>
+    <h2>Alarm</h2>
     <div className="alarm-draft" aria-live="polite">
       {draft.length ? draft.map((note, index) => <span key={index} className="chip">{note}</span>) : <span className="muted">Varsayılan bip</span>}
       <span className="alarm-count">{draft.length}/{MAX_NOTES}</span>
@@ -85,10 +85,10 @@ export function AlarmPiano({ room }) {
       })}
     </div>
     <div className="button-row alarm-actions">
-      <button type="button" onClick={() => play(draft)}><Play size={17}/> Dinle</button>
-      <button type="button" disabled={!draft.length} onClick={() => setDraft(draft.slice(0, -1))}><Undo2 size={17}/> Geri al</button>
-      <button type="button" disabled={!draft.length} onClick={() => setDraft([])}><Trash2 size={16}/> Temizle</button>
-      <button type="button" className="primary" disabled={same(draft, saved)} onClick={() => room.send('alarm:update', { notes: draft })}><Save size={17}/> Kaydet</button>
+      <button type="button" onClick={() => play(draft)}><Play size={16} strokeWidth={1.5}/> Dinle</button>
+      <button type="button" disabled={!draft.length} onClick={() => setDraft(draft.slice(0, -1))}><Undo2 size={16} strokeWidth={1.5}/> Geri al</button>
+      <button type="button" disabled={!draft.length} onClick={() => setDraft([])}><Trash2 size={16} strokeWidth={1.5}/> Temizle</button>
+      <button type="button" className="primary" disabled={same(draft, saved)} onClick={() => room.send('alarm:update', { notes: draft })}><Save size={16} strokeWidth={1.5}/> Kaydet</button>
     </div>
     <p className="muted credit">Piyano sesleri: Salamander Grand Piano, Alexander Holm (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>)</p>
   </section>;
