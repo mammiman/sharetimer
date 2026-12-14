@@ -84,7 +84,7 @@ export function useRoom(roomId, controllerToken) {
 }
 
 export function useClock(clock, active = true) {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => clock ? performance.now() + clock.current.offset : Date.now());
   useEffect(() => {
     const tick = () => setNow(clock ? performance.now() + clock.current.offset : Date.now());
     tick();

@@ -142,7 +142,9 @@ const commands = {
     if (![-60_000, -10_000, 10_000, 60_000].includes(data.delta)) throw Error('Geçersiz süre farkı.');
     const { timer } = state;
     if (timer.mode === 'clock') return;
+    const fresh = timer.mode === 'down' && !state.activeItem && timer.startedAt === null && timer.value === timer.duration;
     timer.value = Math.max(0, Math.min(MAX_MS, timerValue(timer, now) + data.delta));
+    if (fresh && timer.value > 0) timer.duration = timer.value;
     if (timer.mode === 'down' && timer.value === 0) {
       timer.startedAt = null;
       signal(state, now);
@@ -188,14 +190,15 @@ const commands = {
   'rundown:start'(state, _, now) {
     const first = state.rundown[0];
     if (!first) throw Error('Sıraya en az bir zamanlayıcı ekleyin.');
-    loadRundownItem(state, first, now);
+    loadRundownItem(state, first, now + START_LEAD_MS);
     state.signal = null;
   },
   'rundown:select'(state, data, now) {
     const item = state.rundown.find(entry => entry.id === data.id);
     if (!item) throw Error('Sıra öğesi bulunamadı.');
     if (data.start === true && state.plan !== 'pro') throw Error('Hızlı geçiş Pro özelliğidir.');
-    loadRundownItem(state, item, data.start === true ? now : null);
+    const wasStopped = state.timer.startedAt === null;
+    loadRundownItem(state, item, data.start === true ? (wasStopped ? now + START_LEAD_MS : now) : null);
     state.signal = null;
   },
 };

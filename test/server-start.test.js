@@ -126,3 +126,25 @@ test('ileri sayımda bekleme yok', async () => {
   const { state } = await startFrom('up', 30_000);
   near(state.timer.startedAt, t0);
 });
+
+test('sıra başlatma 1200 ms ileri', async () => {
+  await send('rundown:add', { name: 'A', duration: 20_000 });
+  const t0 = Date.now();
+  const seen = stateWhere(viewer, st => st.activeItem && st.timer.startedAt !== null);
+  await send('rundown:start');
+  const { timer } = await seen;
+  near(timer.startedAt, t0 + START_LEAD_MS);
+  assert.equal(timer.value, 20_000);
+});
+
+test('hiç çalışmamış sayaçta +1 dk süreyi günceller, başlatma yine ileri', async () => {
+  await send('timer:configure', { mode: 'down', duration: 30_000 });
+  await send('timer:adjust', { delta: 60_000 });
+  const t0 = Date.now();
+  const seen = stateWhere(viewer, st => st.timer.startedAt !== null);
+  await send('timer:start');
+  const { timer } = await seen;
+  near(timer.startedAt, t0 + START_LEAD_MS);
+  assert.equal(timer.duration, 90_000);
+  assert.equal(timer.value, 90_000);
+});

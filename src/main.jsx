@@ -340,9 +340,9 @@ function ClockDisplay({ room, overlay }) {
   const lightBg = !chroma && appearance.output !== 'transparent' && isLightColor(background);
   const viewerClass = ['viewer', overlay && 'mini-viewer', flash && 'flash', chroma && 'out-chroma', lightBg && 'light-bg', phase && `phase-${phase}`,
     isFinalSeconds(timer, now) && 'final', isChequered(timer, now) && 'chequered'].filter(Boolean).join(' ');
-  const lightsOffset = armedStart.current === timer.startedAt && !reducedMotion() ? startLightsOffset(timer, now) : null;
+  const lightsOffset = armedStart.current === timer.startedAt && startLightsOffset(timer, now) !== null && !reducedMotion() ? startLightsOffset(timer, now) : null;
   const screen = <main className={viewerClass} style={{ '--viewer-bg': background, '--viewer-fg': appearance.fg || fg }}>
-    {lightsOffset !== null && <StartLights startedAt={timer.startedAt} offset={lightsOffset}/>}
+    {lightsOffset !== null && <StartLights key={timer.startedAt} startedAt={timer.startedAt} offset={lightsOffset}/>}
     <div className="viewer-content">
       <div className="viewer-digits" style={{ '--digits': formatTimer(timer, now).length }}>{formatTimer(timer, now)}</div>
       {appearance.progress && timer.mode !== 'clock' && <progress aria-label="Zamanlayıcı ilerlemesi" max={timer.duration} value={timerValue(timer, now)}/>}

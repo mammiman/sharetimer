@@ -21,7 +21,7 @@ ShareTimer'ın görünümü bugün hazır şablon izlenimi veriyor: koyu mor zem
 ## Anti-hedefler (çalışsa bile başarısızlık sayılır)
 
 - Resmî F1 logosu, F1 yazı tipi, F1'in birebir kırmızısı (`#e10600`) veya takım renkleri/livery'leri kullanmak.
-- F1 anlarının sayacın kendisini geciktirmesi ya da süreyi gizlemesi: ışıklar ve bayrak süs katmanıdır, rakamlar hep okunur.
+- (Güncelleme: ışık gecikmesi için bkz. start-lights-green-design.md.) F1 anlarının sayacın kendisini geciktirmesi ya da süreyi gizlemesi: ışıklar ve bayrak süs katmanıdır, rakamlar hep okunur.
 - OBS şeffaf / yeşil perde çıkışını bozmak.
 - Hareketi azalt tercihine (`prefers-reduced-motion`) uymamak.
 
@@ -38,6 +38,8 @@ ShareTimer'ın görünümü bugün hazır şablon izlenimi veriyor: koyu mor zem
 - **Piyano:** tuşlar keskin köşeli, basılan tuş kırmızı.
 
 ## F1 anlarının kuralları
+
+> Not: Başlangıç ışıkları kuralı (ışıkların sayacı geciktirmemesi, devamda da oynaması) `docs/superpowers/specs/2026-12-14-start-lights-green-design.md` ile değiştirildi.
 
 - **Başlangıç ışıkları:** yalnız geri sayım modunda, `startedAt` boştan dolu hale geçtiğinde (başlat / devam), izleyici ekranında rakamların üstünde ~1,5 sn'lik bir şerit: 5 ışık ~0,2 sn arayla yanar, kısa bekleme, hepsi söner. Sayaç bu sırada normal işler. Sayfa açıldığında zaten çalışan bir sayaç için oynamaz.
 - **Aşama renkleri:** ilerleme çubuğunun rengi kalan oranına göre: > %50 yeşil, %50–%20 sarı, < %20 kırmızı. Son 10 saniyede rakamlar da kırmızıya döner (kullanıcının seçtiği yazı rengi diğer zamanlarda geçerli kalır). Saat ve ileri sayım modunda aşama yok.
