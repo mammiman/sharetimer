@@ -4,7 +4,7 @@ import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import { createStoatHandler, startStoatBot } from './stoat.js';
-import { MAX_MS, timerValue, themes } from '../shared/timer.js';
+import { MAX_MS, START_LEAD_MS, timerValue, themes } from '../shared/timer.js';
 import { validNotes } from '../shared/alarm.js';
 
 const app = express();
@@ -109,7 +109,7 @@ const commands = {
     const { timer } = state;
     if (timer.startedAt !== null || timer.mode === 'clock') return;
     if (timer.mode === 'down' && !timer.value) timer.value = timer.duration;
-    timer.startedAt = now;
+    timer.startedAt = timer.mode === 'down' && timer.value === timer.duration ? now + START_LEAD_MS : now;
   },
   'timer:pause'(state, _, now) {
     state.timer.value = timerValue(state.timer, now);
@@ -136,7 +136,7 @@ const commands = {
       timer.duration = next * 1000;
     }
     timer.value = next * 1000;
-    if (timer.startedAt !== null) timer.startedAt = now;
+    if (timer.startedAt !== null) timer.startedAt = Math.max(now, timer.startedAt);
   },
   'timer:adjust'(state, data, now) {
     if (![-60_000, -10_000, 10_000, 60_000].includes(data.delta)) throw Error('Geçersiz süre farkı.');
@@ -146,7 +146,7 @@ const commands = {
     if (timer.mode === 'down' && timer.value === 0) {
       timer.startedAt = null;
       signal(state, now);
-    } else if (timer.startedAt !== null) timer.startedAt = now;
+    } else if (timer.startedAt !== null) timer.startedAt = Math.max(now, timer.startedAt);
   },
   'timer:configure'(state, data) {
     if (!['up', 'down', 'clock'].includes(data.mode) || !validDuration(data.duration)) throw Error('Geçersiz mod veya süre.');

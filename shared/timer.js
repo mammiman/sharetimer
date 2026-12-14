@@ -1,4 +1,5 @@
 export const MAX_MS = 86_400_000;
+export const START_LEAD_MS = 1200;
 
 export function timerValue(timer, now) {
   const elapsed = timer.startedAt === null ? 0 : Math.max(0, now - timer.startedAt);
