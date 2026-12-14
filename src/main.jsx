@@ -125,8 +125,7 @@ function Demo() {
     </div>
     <div className="demo-pane demo-view">
       <div className="demo-label"><Eye size={16}/> İzleyici <span className="live"><i/> Canlı</span></div>
-      <div className="demo-digits">{digits}</div>
-      <RaceTrack timer={timer} now={now} label="Geçen süre"/>
+      <RaceTrack timer={timer} now={now} label="Geçen süre"><div className="demo-digits">{digits}</div></RaceTrack>
     </div>
   </div>;
 }
@@ -344,11 +343,14 @@ function ClockDisplay({ room, overlay }) {
   const viewerClass = ['viewer', overlay && 'mini-viewer', flash && 'flash', chroma && 'out-chroma', lightBg && 'light-bg', phase && `phase-${phase}`,
     isFinalSeconds(timer, now) && 'final', isChequered(timer, now) && 'chequered'].filter(Boolean).join(' ');
   const lightsOffset = armedStart.current === timer.startedAt && startLightsOffset(timer, now) !== null && !reducedMotion() ? startLightsOffset(timer, now) : null;
+  const digitsEl = <div className="viewer-digits" style={{ '--digits': formatTimer(timer, now).length }}>{formatTimer(timer, now)}</div>;
   const screen = <main className={viewerClass} style={{ '--viewer-bg': background, '--viewer-fg': appearance.fg || fg }}>
     {lightsOffset !== null && <StartLights key={timer.startedAt} startedAt={timer.startedAt} offset={lightsOffset}/>}
     <div className="viewer-content">
-      <div className="viewer-digits" style={{ '--digits': formatTimer(timer, now).length }}>{formatTimer(timer, now)}</div>
-      {appearance.progress && timer.mode !== 'clock' && (overlay ? <progress aria-label="Zamanlayıcı ilerlemesi" max={timer.duration} value={timerValue(timer, now)}/> : <RaceTrack timer={timer} now={now} label="Zamanlayıcı ilerlemesi"/>)}
+      {appearance.progress && timer.mode !== 'clock' && !overlay ? <RaceTrack timer={timer} now={now} label="Zamanlayıcı ilerlemesi">{digitsEl}</RaceTrack> : <>
+        {digitsEl}
+        {appearance.progress && timer.mode !== 'clock' && <progress aria-label="Zamanlayıcı ilerlemesi" max={timer.duration} value={timerValue(timer, now)}/>}
+      </>}
       {room.state.message && <p role="status" className={room.state.message.large ? 'cue large' : 'cue'}>{room.state.message.text}</p>}
     </div>
     <div className="viewer-bar"><Status room={room}/><div className="button-row">

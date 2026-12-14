@@ -263,13 +263,20 @@ dialog::backdrop{background:#050506d9}
 .credit{font-size:.75rem;margin-top:10px}.credit a{color:inherit}
 .race-track{position:relative;width:min(80%,760px);margin:22px auto 0}
 .race-track svg{display:block;margin:0 auto;width:100%;height:auto;max-height:32vh}
+.race-track-stage{position:relative}
+.race-track-center{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.race-track-center>*{text-shadow:0 0 .08em var(--viewer-bg),0 0 .16em var(--viewer-bg),0 0 .3em var(--viewer-bg)}
+.viewer .race-track{margin-top:0}
+.viewer .race-track svg{max-height:70vh}
+.viewer .race-track-center .viewer-digits{font-size:min(17vh,calc(min(92vw,1200px) * 1.15 / var(--digits)))}
 .viewer .race-track{width:min(92%,1200px)}
-@media(max-height:560px){.race-track svg{max-height:26vh}}
+@media(max-height:560px){.race-track svg{max-height:26vh}.viewer .race-track svg{max-height:62vh}}
 .race-track-name{display:block;text-align:center;margin-top:6px;font:700 .8rem var(--display);letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--viewer-fg) 55%,transparent)}
 .viewer.out-chroma .race-track-name{color:var(--viewer-fg)}
 .race-track-asphalt{stroke:color-mix(in srgb,var(--viewer-fg) 14%,#16161a)}
 .viewer.light-bg .race-track-asphalt{stroke:#3a3a42}
 .demo .race-track{width:100%;margin:10px auto 0;color:var(--green)}
-.demo .race-track svg{max-height:170px}
+.demo .race-track svg{max-height:240px}
+.demo .race-track-center .demo-digits{padding:0;font-size:clamp(1.8rem,5vw,3.4rem);--viewer-bg:#0f0f12}
 .demo .race-track-name{color:var(--muted)}
 .demo .race-track-asphalt{stroke:#2a2a31}
