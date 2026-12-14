@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isChequered, isFinalSeconds, racePhase, shouldStartLights } from '../src/f1.js';
+import { isChequered, isFinalSeconds, isLightColor, racePhase, shouldStartLights } from '../src/f1.js';
 
 const down = (value, startedAt = null, duration = 100_000) => ({ mode: 'down', duration, value, startedAt });
 test('racePhase eşikleri', () => {
@@ -31,6 +31,16 @@ test('isChequered', () => {
 test('shouldStartLights', () => {
   assert.equal(shouldStartLights(down(5000), down(5000, 1)), true);
   assert.equal(shouldStartLights(undefined, down(5000, 1)), false);
+  assert.equal(shouldStartLights(null, down(5000, 1)), false);
   assert.equal(shouldStartLights(down(5000, 1), down(5000, 1)), false);
   assert.equal(shouldStartLights({ ...down(0), mode: 'up' }, { ...down(0, 1), mode: 'up' }), false);
+});
+test('isLightColor', () => {
+  assert.equal(isLightColor('#f1f3f8'), true);
+  assert.equal(isLightColor('#ffe8f6'), true);
+  assert.equal(isLightColor('#15131e'), false);
+  assert.equal(isLightColor('#0b0b0d'), false);
+  assert.equal(isLightColor(''), false);
+  assert.equal(isLightColor('transparent'), false);
+  assert.equal(isLightColor(undefined), false);
 });

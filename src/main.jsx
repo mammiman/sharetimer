@@ -11,7 +11,7 @@ import { Capacitor } from '@capacitor/core';
 import { Share as NativeShare } from '@capacitor/share';
 import { formatTimer, MAX_MS, themes, timerValue } from '../shared/timer.js';
 import { useClock, useRoom } from './useRoom.js';
-import { racePhase, isFinalSeconds, isChequered, shouldStartLights } from './f1.js';
+import { racePhase, isFinalSeconds, isChequered, isLightColor, shouldStartLights } from './f1.js';
 import { StartLights } from './StartLights.jsx';
 import { playBeep, playMelody } from './alarmSound.js';
 import { AlarmPiano } from './AlarmPiano.jsx';
@@ -67,7 +67,7 @@ async function createRoom(proKey = '') {
 }
 
 function Brand() {
-  return <a className="brand" href="/"><span><Timer size={21}/></span>ShareTimer</a>;
+  return <a className="brand" href="/"><span><Timer size={21}/></span>SHARETIMER</a>;
 }
 
 function Modal({ title, close, children }) {
@@ -337,7 +337,9 @@ function ClockDisplay({ room, overlay }) {
   const [bg, fg] = themes[appearance.theme];
   const background = appearance.output === 'transparent' ? 'transparent' : appearance.output === 'chroma' ? '#00ff00' : appearance.bg || bg;
   const phase = racePhase(timer, now);
-  const viewerClass = ['viewer', overlay && 'mini-viewer', flash && 'flash', phase && `phase-${phase}`,
+  const chroma = appearance.output === 'chroma';
+  const lightBg = !chroma && appearance.output !== 'transparent' && isLightColor(background);
+  const viewerClass = ['viewer', overlay && 'mini-viewer', flash && 'flash', chroma && 'out-chroma', lightBg && 'light-bg', phase && `phase-${phase}`,
     isFinalSeconds(timer, now) && 'final', isChequered(timer, now) && 'chequered'].filter(Boolean).join(' ');
   const screen = <main className={viewerClass} style={{ '--viewer-bg': background, '--viewer-fg': appearance.fg || fg }}>
     <StartLights run={lightsRun}/>

@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700&family=Barlow:wght@400;500;600;700;800&display=swap');
 
-:root{--bg:#0b0b0d;--panel:#141417;--panel-2:#1c1c21;--line:#2a2a31;--line-hi:#3b3b44;--fg:#f2f2f4;--muted:#9c9ca6;--accent:#ff1e2d;--accent-hi:#ff4450;--ink:#fff;--green:#22d36b;--yellow:#ffd400;--purple:#a347ff;--display:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;--body:'Barlow',system-ui,sans-serif;font-family:var(--body);color:var(--fg);background:var(--bg);color-scheme:dark}
+:root{--bg:#0b0b0d;--panel:#141417;--panel-2:#1c1c21;--line:#2a2a31;--line-hi:#3b3b44;--fg:#f2f2f4;--muted:#9c9ca6;--accent:#ff1e2d;--accent-hi:#ff4450;--accent-strong:#d4111f;--accent-strong-hi:#e5202e;--ink:#fff;--green:#22d36b;--yellow:#ffd400;--purple:#a347ff;--display:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;--body:'Barlow',system-ui,sans-serif;font-family:var(--body);color:var(--fg);background:var(--bg);color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;min-width:300px}
 body:has(.viewer),html:has(.viewer){background:transparent}
@@ -8,14 +8,14 @@ button,input,textarea,select{font:inherit}
 button,.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:43px;padding:9px 15px;border:1px solid var(--line-hi);border-radius:2px;background:var(--panel-2);color:inherit;cursor:pointer;font-weight:700;text-decoration:none;text-align:center;letter-spacing:.02em}
 button:hover,.button:hover{background:#26262c;border-color:#4a4a55}
 button:disabled{opacity:.46;cursor:default}
-.primary{background:var(--accent);color:var(--ink);border-color:transparent}
-.primary:hover{background:var(--accent-hi);border-color:transparent}
+.primary{background:var(--accent-strong);color:var(--ink);border-color:transparent}
+.primary:hover{background:var(--accent-strong-hi);border-color:transparent}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .icon{min-width:43px;padding:8px}
 .wrap{width:min(1120px,calc(100% - 48px));margin-inline:auto}
 .top,.workspace-head,.section-head,footer{display:flex;justify-content:space-between;align-items:center;gap:16px}
 .top{padding:20px 0;border-bottom:1px solid var(--line)}
-.brand{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font:italic 700 25px var(--display);text-transform:uppercase;letter-spacing:.02em;white-space:nowrap}
+.brand{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font:italic 700 25px var(--display);letter-spacing:.02em;white-space:nowrap}
 .brand span{display:grid;place-items:center;width:38px;height:38px;border-radius:2px;background:var(--accent);color:var(--ink);clip-path:polygon(18% 0,100% 0,82% 100%,0 100%)}
 .landing{padding-bottom:36px}
 .hero{position:relative;text-align:center;padding:65px 0 56px;background:var(--bg)}
@@ -39,6 +39,7 @@ h1,h2,p{margin:0}
 .demo-digits,.control-digits,.viewer-digits,.room-code{font-family:var(--display);font-style:italic;font-variant-numeric:tabular-nums;font-weight:700;line-height:1;letter-spacing:0}
 .demo-digits{color:var(--fg);text-align:center;font-size:clamp(2.6rem,9vw,6rem);padding:28px 0}
 .demo-controls{display:flex;justify-content:center;gap:7px}
+.demo-controls .primary{text-transform:uppercase;font-family:var(--display);font-size:1.05rem;letter-spacing:.06em}
 progress{appearance:none;border:0;display:block;width:100%;height:7px;border-radius:0;overflow:hidden;background:color-mix(in srgb,currentColor 17%,transparent);color:inherit}
 progress::-webkit-progress-bar{background:transparent}
 progress::-webkit-progress-value{background:currentColor;border-radius:0}
@@ -114,8 +115,14 @@ dialog::backdrop{background:#050506d9}
 .viewer.phase-red progress{color:var(--accent)}
 .viewer.final .viewer-digits{color:var(--accent)}
 .viewer-content{position:relative}
-.viewer.chequered .viewer-content::before{content:'';position:absolute;inset:-4% -2%;z-index:-1;pointer-events:none;opacity:.22;background:repeating-conic-gradient(#fff 0 25%,#000 0 50%) 0 0/48px 48px;outline:2px solid #000;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);animation:flag-in .6s ease-out both}
+.viewer.chequered .viewer-content::before{content:'';position:absolute;inset:-4% -2%;z-index:-1;pointer-events:none;opacity:.22;background:repeating-conic-gradient(#fff 0 25%,#000 0 50%) 0 0/48px 48px;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);animation:flag-in .6s ease-out both}
 .mini-viewer.chequered .viewer-content::before{background-size:24px 24px}
+.viewer.light-bg.phase-green progress{color:#138a45}
+.viewer.light-bg.phase-yellow progress{color:#b38f00}
+.viewer.light-bg.phase-red progress{color:#d4111f}
+.viewer.light-bg.final .viewer-digits{color:#d4111f}
+.viewer.out-chroma.phase-green progress{color:var(--viewer-fg)}
+.viewer.out-chroma.chequered .viewer-content::before{opacity:1;animation:none;background-image:repeating-conic-gradient(#2e2e34 0 25%,#0b0b0d 0 50%)}
 @keyframes flag-in{from{opacity:0}to{opacity:.22}}
 .start-lights{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:min(2.2vw,14px);padding:8px 12px;background:#0b0b0d;border:1px solid #ffffff2e;border-radius:4px;z-index:5;pointer-events:none}
 .start-lights span{width:min(5.5vw,26px);aspect-ratio:1;border-radius:50%;background:#2a0508;animation:light-on calc(var(--off,1200ms) - var(--i) * 200ms) linear both;animation-delay:calc(var(--i) * 200ms)}
@@ -225,7 +232,7 @@ dialog::backdrop{background:#050506d9}
 .piano-white{position:relative;flex:none}
 .piano-white>button{display:flex;align-items:flex-end;justify-content:center;width:40px;height:150px;min-height:0;padding:0 0 8px;border:1px solid #b8b8c0;border-radius:0;background:#ececef;color:#55555e;font:700 .75rem var(--display)}
 .piano-white>button:hover{background:#dcdce1}
-.piano-white>button:active{background:var(--accent);color:var(--ink)}
+.piano-white>button:active{background:var(--accent-strong);color:var(--ink)}
 .piano-black{position:absolute;top:0;right:-13px;z-index:1}
 .piano-black>button{width:26px;height:95px;min-height:0;min-width:0;padding:0;border:1px solid #000;border-radius:0;background:#151518}
 .piano-black>button:hover{background:#2a2a30}
