@@ -14,6 +14,7 @@ import { useClock, useRoom } from './useRoom.js';
 import { racePhase, isFinalSeconds, isChequered, isLightColor, startLightsOffset, stepState } from './f1.js';
 import { StartLights, reducedMotion } from './StartLights.jsx';
 import { playBeep, playMelody } from './alarmSound.js';
+import RaceTrack from './RaceTrack.jsx';
 import { AlarmPiano } from './AlarmPiano.jsx';
 import { loadPiano } from './pianoSamples.js';
 import './style.css';
@@ -125,7 +126,7 @@ function Demo() {
     <div className="demo-pane demo-view">
       <div className="demo-label"><Eye size={16}/> İzleyici <span className="live"><i/> Canlı</span></div>
       <div className="demo-digits">{digits}</div>
-      <progress aria-label="Kalan süre" max={timer.duration} value={value}/>
+      <RaceTrack timer={timer} now={now} label="Kalan süre"/>
     </div>
   </div>;
 }
@@ -347,7 +348,7 @@ function ClockDisplay({ room, overlay }) {
     {lightsOffset !== null && <StartLights key={timer.startedAt} startedAt={timer.startedAt} offset={lightsOffset}/>}
     <div className="viewer-content">
       <div className="viewer-digits" style={{ '--digits': formatTimer(timer, now).length }}>{formatTimer(timer, now)}</div>
-      {appearance.progress && timer.mode !== 'clock' && <progress aria-label="Zamanlayıcı ilerlemesi" max={timer.duration} value={timerValue(timer, now)}/>}
+      {appearance.progress && timer.mode !== 'clock' && (overlay ? <progress aria-label="Zamanlayıcı ilerlemesi" max={timer.duration} value={timerValue(timer, now)}/> : <RaceTrack timer={timer} now={now} label="Zamanlayıcı ilerlemesi"/>)}
       {room.state.message && <p role="status" className={room.state.message.large ? 'cue large' : 'cue'}>{room.state.message.text}</p>}
     </div>
     <div className="viewer-bar"><Status room={room}/><div className="button-row">

@@ -126,18 +126,18 @@ dialog::backdrop{background:#050506d9}
 @keyframes flash{0%,65%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.viewer.flash::after{animation:none}}
 .viewer{isolation:isolate}
-.viewer.phase-green progress{color:var(--green)}
-.viewer.phase-yellow progress{color:var(--yellow)}
-.viewer.phase-red progress{color:var(--accent)}
+.viewer.phase-green progress,.viewer.phase-green .race-track{color:var(--green)}
+.viewer.phase-yellow progress,.viewer.phase-yellow .race-track{color:var(--yellow)}
+.viewer.phase-red progress,.viewer.phase-red .race-track{color:var(--accent)}
 .viewer.final .viewer-digits{color:var(--accent)}
 .viewer-content{position:relative}
 .viewer.chequered .viewer-content::before{content:'';position:absolute;inset:-4% -2%;z-index:-1;pointer-events:none;opacity:.22;background:repeating-conic-gradient(#fff 0 25%,#000 0 50%) 0 0/48px 48px;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);animation:flag-in .6s ease-out both}
 .mini-viewer.chequered .viewer-content::before{background-size:24px 24px}
-.viewer.light-bg.phase-green progress{color:#138a45}
-.viewer.light-bg.phase-yellow progress{color:#9a7800}
-.viewer.light-bg.phase-red progress{color:#d4111f}
+.viewer.light-bg.phase-green progress,.viewer.light-bg.phase-green .race-track{color:#138a45}
+.viewer.light-bg.phase-yellow progress,.viewer.light-bg.phase-yellow .race-track{color:#9a7800}
+.viewer.light-bg.phase-red progress,.viewer.light-bg.phase-red .race-track{color:#d4111f}
 .viewer.light-bg.final .viewer-digits{color:#d4111f}
-.viewer.out-chroma.phase-green progress{color:var(--viewer-fg)}
+.viewer.out-chroma.phase-green progress,.viewer.out-chroma.phase-green .race-track{color:var(--viewer-fg)}
 .viewer.out-chroma.chequered .viewer-content::before{opacity:1;animation:none;background-image:repeating-conic-gradient(#2e2e34 0 25%,#0b0b0d 0 50%)}
 .viewer.out-chroma.chequered .viewer-content{color:#fff}
 @keyframes flag-in{from{opacity:0}to{opacity:.22}}
@@ -260,3 +260,13 @@ dialog::backdrop{background:#050506d9}
 .app .alarm-panel .piano-black>button{min-height:0;min-width:0}
 .controller-grid>*,.alarm-panel{min-width:0}
 .credit{font-size:.75rem;margin-top:10px}.credit a{color:inherit}
+.race-track{position:relative;width:min(80%,760px);margin:22px auto 0}
+.race-track svg{display:block;width:100%;height:auto;max-height:24vh}
+.race-track-name{position:absolute;top:0;right:0;font:700 .72rem var(--display);letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--viewer-fg) 55%,transparent)}
+.race-track-asphalt{stroke:color-mix(in srgb,var(--viewer-fg) 14%,#16161a)}
+.viewer.light-bg .race-track-asphalt{stroke:#3a3a42}
+.demo .race-track{width:100%;margin:10px auto 0;color:var(--green)}
+.demo .race-track svg{max-height:150px}
+.demo .race-track-name{color:var(--muted)}
+.demo .race-track-asphalt{stroke:#2a2a31}
+.mini-viewer .race-track{display:none}
