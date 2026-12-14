@@ -101,11 +101,11 @@ dialog::backdrop{background:#050506d9}
 .duration-form{grid-template-columns:minmax(0,1fr) minmax(160px,1.3fr) auto}
 .duration-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0}
 .rundown{padding:0;list-style:none;display:grid;gap:0}
-.rundown li{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:7px 10px;padding:9px 0;overflow-wrap:anywhere}
+.rundown li{position:relative;display:flex;align-items:flex-start;flex-wrap:wrap;gap:7px 10px;--pad:9px;padding:var(--pad) 0;overflow-wrap:anywhere}
 .rundown li::before{content:"";position:absolute;left:calc(2.2rem + 15px);top:0;bottom:0;width:2px;background:var(--line-hi)}
-.rundown li:first-child::before{top:50%}.rundown li:last-child::before{bottom:50%}.rundown li:only-child::before{display:none}
-.step-no{flex:0 0 2.2rem;font:italic 700 1.4rem/1 var(--display);font-variant-numeric:tabular-nums;color:var(--muted);text-align:right}
-.step-dot{position:relative;z-index:1;flex:0 0 12px;width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:2px solid var(--line-hi);background:var(--bg)}
+.rundown li:first-child::before{top:calc(var(--pad) + 11.2px)}.rundown li:last-child::before{bottom:auto;height:calc(var(--pad) + 11.2px)}.rundown li:only-child::before{display:none}.rundown .button-row{position:relative;z-index:1}
+.step-no{flex:0 0 2.2rem;font:italic 700 1.4rem/1.4rem var(--display);font-variant-numeric:tabular-nums;color:var(--muted);text-align:right}
+.step-dot{margin-top:5.2px;position:relative;z-index:1;flex:0 0 12px;width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:2px solid var(--line-hi);background:var(--bg)}
 .step-body{flex:1 1 8rem;min-width:0}
 .step.done .step-dot{background:var(--fg);border-color:var(--fg)}
 .step.active .step-dot{border-color:var(--accent);background:var(--bg);box-shadow:0 0 8px 2px rgba(255,30,45,.55)}
@@ -215,10 +215,10 @@ dialog::backdrop{background:#050506d9}
 .app .inline-form,.app .duration-form{grid-template-columns:1fr;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:16px}
 .app .duration-form>.duration-fields,.app .duration-form>button{grid-row:auto;grid-column:auto}
 .app .duration-fields input{text-align:center}
-.app .rundown{gap:8px;margin:0 0 14px}
-.app .rundown li{padding:12px 0}
+.app .rundown{gap:0;margin:0 0 14px}
+.app .rundown li{--pad:12px}
 .app .rundown li>.step-body{flex:1 1 0}
-.app .rundown li .button-row{width:100%;padding-left:calc(2.2rem + 20px)}
+.app .rundown li .button-row{width:100%;padding-left:calc(2.2rem + 32px)}
 .app .rundown li .button-row>button:first-child{flex:1}
 .app .panel>.primary{width:100%;margin-bottom:12px}
 .app .panel>.stack,.app .panel>form.stack{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:16px}
