@@ -118,11 +118,12 @@ dialog::backdrop{background:#050506d9}
 .viewer.chequered .viewer-content::before{content:'';position:absolute;inset:-4% -2%;z-index:-1;pointer-events:none;opacity:.22;background:repeating-conic-gradient(#fff 0 25%,#000 0 50%) 0 0/48px 48px;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);animation:flag-in .6s ease-out both}
 .mini-viewer.chequered .viewer-content::before{background-size:24px 24px}
 .viewer.light-bg.phase-green progress{color:#138a45}
-.viewer.light-bg.phase-yellow progress{color:#b38f00}
+.viewer.light-bg.phase-yellow progress{color:#9a7800}
 .viewer.light-bg.phase-red progress{color:#d4111f}
 .viewer.light-bg.final .viewer-digits{color:#d4111f}
 .viewer.out-chroma.phase-green progress{color:var(--viewer-fg)}
 .viewer.out-chroma.chequered .viewer-content::before{opacity:1;animation:none;background-image:repeating-conic-gradient(#2e2e34 0 25%,#0b0b0d 0 50%)}
+.viewer.out-chroma.chequered .viewer-content{color:#fff}
 @keyframes flag-in{from{opacity:0}to{opacity:.22}}
 .start-lights{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:min(2.2vw,14px);padding:8px 12px;background:#0b0b0d;border:1px solid #ffffff2e;border-radius:4px;z-index:5;pointer-events:none}
 .start-lights span{width:min(5.5vw,26px);aspect-ratio:1;border-radius:50%;background:#2a0508;animation:light-on calc(var(--off,1200ms) - var(--i) * 200ms) linear both;animation-delay:calc(var(--i) * 200ms)}
