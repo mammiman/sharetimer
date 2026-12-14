@@ -11,7 +11,7 @@ import { Capacitor } from '@capacitor/core';
 import { Share as NativeShare } from '@capacitor/share';
 import { formatTimer, MAX_MS, themes, timerValue } from '../shared/timer.js';
 import { useClock, useRoom } from './useRoom.js';
-import { racePhase, isFinalSeconds, isChequered, isLightColor, startLightsOffset } from './f1.js';
+import { racePhase, isFinalSeconds, isChequered, isLightColor, startLightsOffset, stepState } from './f1.js';
 import { StartLights, reducedMotion } from './StartLights.jsx';
 import { playBeep, playMelody } from './alarmSound.js';
 import { AlarmPiano } from './AlarmPiano.jsx';
@@ -534,12 +534,14 @@ function Appearance({ room }) {
 
 function Rundown({ room }) {
   const { rundown, plan, activeItem } = room.state;
+  const activeIndex = rundown.findIndex(item => item.id === activeItem);
   return <Panel icon={ListOrdered} title="Zamanlayıcı sırası">
     {rundown.length === 0 && <p className="muted">Etkinliğiniz için sayaçlar ekleyin.</p>}
     {rundown.length > 0 && <button className="primary" onClick={() => room.send('rundown:start')}><Play size={17}/> Sırayı başlat</button>}
     <ul className="rundown">
-      {rundown.map((item, index) => <li key={item.id} aria-current={activeItem === item.id ? 'step' : undefined} className={activeItem === item.id ? 'selected' : ''}>
-        <div><strong>{item.name}</strong><span>{formatTimer({ mode: 'down', value: item.duration, startedAt: null }, 0)}</span></div>
+      {rundown.map((item, index) => <li key={item.id} aria-current={activeItem === item.id ? 'step' : undefined} className={'step ' + stepState(index, activeIndex)}>
+        <span className="step-no">{String(index + 1).padStart(2, '0')}</span><span className="step-dot" aria-hidden="true"/>
+        <div className="step-body"><strong>{item.name}</strong><span>{formatTimer({ mode: 'down', value: item.duration, startedAt: null }, 0)}</span></div>
         <div className="button-row">
           <button onClick={() => room.send('rundown:select', { id: item.id, start: plan === 'pro' })}>{plan === 'pro' ? 'Geç ve başlat' : 'Yükle'}</button>
           <button className="icon" disabled={index === 0} aria-label="Yukarı taşı" onClick={() => room.send('rundown:move', { id: item.id, direction: -1 })}><ChevronUp size={17}/></button>

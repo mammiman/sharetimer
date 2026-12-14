@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isChequered, isFinalSeconds, isLightColor, racePhase, startLightsOffset, GREEN_MS } from '../src/f1.js';
+import { stepState, isChequered, isFinalSeconds, isLightColor, racePhase, startLightsOffset, GREEN_MS } from '../src/f1.js';
 import { START_LEAD_MS } from '../shared/timer.js';
 
 const down = (value, startedAt = null, duration = 100_000) => ({ mode: 'down', duration, value, startedAt });
@@ -47,4 +47,12 @@ test('isLightColor', () => {
   assert.equal(isLightColor(''), false);
   assert.equal(isLightColor('transparent'), false);
   assert.equal(isLightColor(undefined), false);
+});
+
+test('stepState marks rundown steps', () => {
+  assert.equal(stepState(0, 1), 'done');
+  assert.equal(stepState(1, 1), 'active');
+  assert.equal(stepState(2, 1), 'upcoming');
+  assert.equal(stepState(0, -1), 'upcoming');
+  assert.equal(stepState(3, -1), 'upcoming');
 });

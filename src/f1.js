@@ -45,3 +45,11 @@ export function isLightColor(hex) {
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4;
 }
+
+// Sıra adımının durumu: aktif adımdan öncekiler 'done', aktif 'active', sonrakiler 'upcoming'.
+// activeIndex aktif adım yoksa -1; hepsi 'upcoming' olur.
+export function stepState(index, activeIndex) {
+  if (activeIndex < 0) return 'upcoming';
+  if (index < activeIndex) return 'done';
+  return index === activeIndex ? 'active' : 'upcoming';
+}
