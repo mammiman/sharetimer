@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createPortal } from 'react-dom';
 import {
-  AudioLines, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clipboard, Clock3, Expand, Eye,
+  AudioLines, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clipboard, Clock3, Eye,
   Link, ListOrdered, Maximize, MessageSquare, Monitor, Pause, Play, Plus,
   Music, RotateCcw, Share2, SlidersHorizontal, Timer, Trash2, Volume2, X, Zap,
 } from 'lucide-react';
