@@ -153,6 +153,7 @@ function Landing() {
   ];
   return <>
     <header className="top wrap"><Brand/><button onClick={() => setJoin(true)}>Odaya katıl</button></header>
+    <nav className="race-strip" aria-label="Hızlı erişim"><button onClick={() => create()} disabled={busy}>OLUŞTUR</button><button onClick={() => setJoin(true)}>KOD İLE KATIL</button><a href="#ozellikler">ÖZELLİKLER</a></nav>
     <main className="wrap landing">
       <section className="hero">
         <div className="live hero-tag"><i/> Canlı etkinlik zamanlayıcısı</div>
@@ -163,7 +164,7 @@ function Landing() {
       </section>
       <section aria-label="Etkileşimli canlı önizleme"><Demo/></section>
       <section className="integrations" aria-label="Uyumlu platformlar"><Monitor size={17}/><b>OBS Studio</b><b>Zoom</b><b>Google Meet</b><b>YouTube Live</b></section>
-      <section className="features">{features.map(([Icon, title, description]) => <article key={title}><Icon size={21}/><h2>{title}</h2><p>{description}</p></article>)}</section>
+      <section className="features" id="ozellikler">{features.map(([Icon, title, description]) => <article key={title}><Icon size={21}/><h2>{title}</h2><p>{description}</p></article>)}</section>
       <footer><Brand/><details><summary>Pro erişimi</summary><form className="stack" onSubmit={event => { event.preventDefault(); create(proKey); }}><label>Pro anahtarı<input type="password" required value={proKey} onChange={event => setProKey(event.target.value)}/></label><button disabled={busy}>Pro oda oluştur</button></form></details></footer>
     </main>
     {join && <Modal title="Odaya katıl" close={() => setJoin(false)}><JoinForm/></Modal>}
@@ -231,16 +232,17 @@ function Status({ room }) {
   return <span className={'status ' + (room.online ? 'ok' : '')}><i/>{room.online ? 'Bağlı' + (room.latency === null ? '' : ' • ' + room.latency + ' ms') : 'Bağlantı bekleniyor'}</span>;
 }
 
-function OverlayLink({ id, compact = false }) {
+function OverlayLink({ id, compact = false, variant }) {
   const href = '/overlay/' + id;
-  return <a className={compact ? 'button icon' : 'button'} href={href} target="_blank" rel="noreferrer"
+  const strip = variant === 'strip';
+  return <a className={strip ? undefined : compact ? 'button icon' : 'button'} href={href} target="_blank" rel="noreferrer"
     aria-label="Mini sayaç aç" onClick={event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const popup = window.open(href, '_blank', 'popup,width=420,height=230');
       if (!popup) return;
       popup.opener = null;
       event.preventDefault();
-    }}><Monitor size={17}/>{compact ? '' : 'Mini sayaç'}</a>;
+    }}>{strip ? 'MİNİ SAYAÇ' : <><Monitor size={17}/>{compact ? '' : 'Mini sayaç'}</>}</a>;
 }
 
 function ClockDisplay({ room, overlay }) {
@@ -566,7 +568,8 @@ function Controller({ room }) {
   const [share, setShare] = useState(false);
   return <div className="wrap workspace">
     <header className="top"><Brand/><Status room={room}/></header>
-    <div className="workspace-head"><div><div className="muted">Oda {room.state.code} · {room.state.plan === 'pro' ? 'Pro' : 'Ücretsiz'}</div><h1>Kontrol paneli</h1></div><div className="button-row"><a className="button" href={'/viewer/' + room.state.id} target="_blank" rel="noreferrer"><Expand size={17}/> İzleyici</a><OverlayLink id={room.state.id}/><button className="primary" onClick={() => setShare(true)}><Share2 size={17}/> Paylaş</button></div></div>
+    <nav className="race-strip" aria-label="Oda"><span>ODA {room.state.code}</span><span>{room.state.plan === 'pro' ? 'PRO' : 'ÜCRETSİZ'}</span><a href={'/viewer/' + room.state.id} target="_blank" rel="noreferrer">İZLEYİCİ</a><OverlayLink id={room.state.id} variant="strip"/><button onClick={() => setShare(true)}>PAYLAŞ</button></nav>
+    <div className="workspace-head"><h1>Kontrol paneli</h1></div>
     {room.error && <p role="alert" className="error">{room.error}</p>}
     {room.controller ? <fieldset disabled={!room.online} className="controller-grid">
       <div className="stack"><TimerControls room={room}/><Rundown room={room}/></div>
