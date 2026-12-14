@@ -11,6 +11,8 @@ import { Capacitor } from '@capacitor/core';
 import { Share as NativeShare } from '@capacitor/share';
 import { formatTimer, MAX_MS, themes, timerValue } from '../shared/timer.js';
 import { useClock, useRoom } from './useRoom.js';
+import { racePhase, isFinalSeconds, isChequered, shouldStartLights } from './f1.js';
+import { StartLights } from './StartLights.jsx';
 import { playBeep, playMelody } from './alarmSound.js';
 import { AlarmPiano } from './AlarmPiano.jsx';
 import { loadPiano } from './pianoSamples.js';
@@ -245,6 +247,12 @@ function ClockDisplay({ room, overlay }) {
   const { timer, appearance } = room.state;
   const now = useClock(room.clock, timer.startedAt !== null || timer.mode === 'clock');
   const [flash, setFlash] = useState(false);
+  const [lightsRun, setLightsRun] = useState(0);
+  const previousTimer = useRef(undefined);
+  useEffect(() => {
+    if (shouldStartLights(previousTimer.current, timer)) setLightsRun(n => n + 1);
+    previousTimer.current = timer;
+  }, [timer]);
   const [audioEnabled, setAudioEnabled] = useState(false);
   const audio = useRef(null);
   const seen = useRef(new Set());
@@ -328,7 +336,11 @@ function ClockDisplay({ room, overlay }) {
   }, [signal?.at, signal?.kind, endAt, countdownNear, room.clock]);
   const [bg, fg] = themes[appearance.theme];
   const background = appearance.output === 'transparent' ? 'transparent' : appearance.output === 'chroma' ? '#00ff00' : appearance.bg || bg;
-  const screen = <main className={'viewer ' + (overlay ? 'mini-viewer ' : '') + (flash ? 'flash' : '')} style={{ '--viewer-bg': background, '--viewer-fg': appearance.fg || fg }}>
+  const phase = racePhase(timer, now);
+  const viewerClass = ['viewer', overlay && 'mini-viewer', flash && 'flash', phase && `phase-${phase}`,
+    isFinalSeconds(timer, now) && 'final', isChequered(timer, now) && 'chequered'].filter(Boolean).join(' ');
+  const screen = <main className={viewerClass} style={{ '--viewer-bg': background, '--viewer-fg': appearance.fg || fg }}>
+    <StartLights run={lightsRun}/>
     <div className="viewer-content">
       <div className="viewer-digits" style={{ '--digits': formatTimer(timer, now).length }}>{formatTimer(timer, now)}</div>
       {appearance.progress && timer.mode !== 'clock' && <progress aria-label="Zamanlayıcı ilerlemesi" max={timer.duration} value={timerValue(timer, now)}/>}
