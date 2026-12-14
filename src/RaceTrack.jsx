@@ -13,7 +13,6 @@ export default function RaceTrack({ timer, now, label }) {
   const nx = -(y1 - y0) / len * 26;
   const ny = (x1 - x0) / len * 26;
   return <div className="race-track" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(f * 100)}>
-    <span className="race-track-name">{circuit.name}</span>
     <svg viewBox={`-40 -40 1080 ${circuit.h + 80}`} aria-hidden="true">
       <path d={g.d} fill="none" stroke="#ff1e2d" strokeWidth="30" strokeDasharray="10 10"/>
       <path d={g.d} fill="none" stroke="#fff" strokeWidth="30" strokeDasharray="10 10" strokeDashoffset="10"/>
@@ -22,5 +21,6 @@ export default function RaceTrack({ timer, now, label }) {
       <line x1={x0 - nx} y1={y0 - ny} x2={x0 + nx} y2={y0 + ny} stroke="#fff" strokeWidth="6" strokeDasharray="6 6"/>
       <circle cx={cx} cy={cy} r="13" fill="#fff" stroke="currentColor" strokeWidth="6"/>
     </svg>
+    <span className="race-track-name">{circuit.name}</span>
   </div>;
 }
