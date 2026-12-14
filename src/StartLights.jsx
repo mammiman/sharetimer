@@ -1,26 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { START_LEAD_MS } from '../shared/timer.js';
+import { GREEN_MS } from './f1.js';
 
-// Işıklar OFF_MS'de birlikte söner (CSS bu değeri --off ile okur); bileşen biraz sonra kendini gizler.
-const OFF_MS = 1200;
-const SHOW_MS = OFF_MS + 300;
-
-function reducedMotion() {
+export function reducedMotion() {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-// `run` her değiştiğinde (0 hariç) başlangıç ışıkları sekansını baştan oynatır.
-export function StartLights({ run }) {
-  const [visibleRun, setVisibleRun] = useState(0);
-
-  useEffect(() => {
-    if (run === 0 || reducedMotion()) return;
-    setVisibleRun(run);
-    const timeout = setTimeout(() => setVisibleRun(0), SHOW_MS);
-    return () => clearTimeout(timeout);
-  }, [run]);
-
-  if (visibleRun === 0) return null;
-  return <div className="start-lights" key={visibleRun} aria-hidden="true" style={{ '--off': `${OFF_MS}ms` }}>
+// Beş kırmızı ışık startedAt − START_LEAD_MS'den itibaren tek tek yanar; startedAt'ta söner, yeşil yanar.
+// `offset` sekans başından geçen ms; mount anında dondurulur ve negatif animation-delay olarak uygulanır.
+export function StartLights({ startedAt, offset }) {
+  const [initial] = useState(offset);
+  return <div className="start-lights" key={startedAt} aria-hidden="true"
+    style={{ '--lead': `${START_LEAD_MS}ms`, '--green-ms': `${GREEN_MS}ms`, '--elapsed': `${initial}ms` }}>
     {[0, 1, 2, 3, 4].map(i => <span key={i} style={{ '--i': i }}/>)}
   </div>;
 }

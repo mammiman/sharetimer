@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isChequered, isFinalSeconds, isLightColor, racePhase, shouldStartLights } from '../src/f1.js';
+import { isChequered, isFinalSeconds, isLightColor, racePhase, startLightsOffset, GREEN_MS } from '../src/f1.js';
+import { START_LEAD_MS } from '../shared/timer.js';
 
 const down = (value, startedAt = null, duration = 100_000) => ({ mode: 'down', duration, value, startedAt });
 test('racePhase eşikleri', () => {
@@ -28,12 +29,15 @@ test('isChequered', () => {
   assert.equal(isChequered(down(0, null, 0), 0), false);
   assert.equal(isChequered({ ...down(0), mode: 'up' }, 0), false);
 });
-test('shouldStartLights', () => {
-  assert.equal(shouldStartLights(down(5000), down(5000, 1)), true);
-  assert.equal(shouldStartLights(undefined, down(5000, 1)), false);
-  assert.equal(shouldStartLights(null, down(5000, 1)), false);
-  assert.equal(shouldStartLights(down(5000, 1), down(5000, 1)), false);
-  assert.equal(shouldStartLights({ ...down(0), mode: 'up' }, { ...down(0, 1), mode: 'up' }), false);
+const run = (startedAt, mode = 'down') => ({ mode, duration: 30_000, value: 30_000, startedAt });
+test('startLightsOffset penceresi', () => {
+  assert.equal(startLightsOffset(run(10_000), 10_000 - START_LEAD_MS - 1), null);
+  assert.equal(startLightsOffset(run(10_000), 10_000 - START_LEAD_MS), 0);
+  assert.equal(startLightsOffset(run(10_000), 10_000), START_LEAD_MS);
+  assert.equal(startLightsOffset(run(10_000), 10_000 + GREEN_MS - 1), START_LEAD_MS + GREEN_MS - 1);
+  assert.equal(startLightsOffset(run(10_000), 10_000 + GREEN_MS), null);
+  assert.equal(startLightsOffset(run(null), 0), null);
+  assert.equal(startLightsOffset(run(10_000, 'up'), 9_500), null);
 });
 test('isLightColor', () => {
   assert.equal(isLightColor('#f1f3f8'), true);

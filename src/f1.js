@@ -1,4 +1,4 @@
-import { timerValue } from '../shared/timer.js';
+import { START_LEAD_MS, timerValue } from '../shared/timer.js';
 
 // Geri sayımın kalan oranına göre aşama: yeşil > 0,5; sarı 0,2–0,5; kırmızı < 0,2.
 export function racePhase(timer, now) {
@@ -22,12 +22,15 @@ export function isChequered(timer, now) {
   return timerValue(timer, now) === 0;
 }
 
-// Işıklar yalnız geri sayım başladığında (duraklamadan / sıfırdan çalışmaya geçişte) yanar.
-export function shouldStartLights(previous, timer) {
-  return previous != null
-    && timer.mode === 'down'
-    && previous.startedAt === null
-    && timer.startedAt !== null;
+// Yeşil ışığın ekranda kalma süresi.
+export const GREEN_MS = 500;
+
+// Başlangıç ışıkları penceresindeyse (startedAt − START_LEAD_MS … startedAt + GREEN_MS) sekansın
+// başından geçen ms; değilse null.
+export function startLightsOffset(timer, now) {
+  if (timer.mode !== 'down' || timer.startedAt === null) return null;
+  const offset = now - (timer.startedAt - START_LEAD_MS);
+  return offset >= 0 && offset < START_LEAD_MS + GREEN_MS ? offset : null;
 }
 
 // Arka plan rengi açık mı (göreli parlaklık > 0,4)? Geçersiz değer için false.

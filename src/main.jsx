@@ -11,8 +11,8 @@ import { Capacitor } from '@capacitor/core';
 import { Share as NativeShare } from '@capacitor/share';
 import { formatTimer, MAX_MS, themes, timerValue } from '../shared/timer.js';
 import { useClock, useRoom } from './useRoom.js';
-import { racePhase, isFinalSeconds, isChequered, isLightColor, shouldStartLights } from './f1.js';
-import { StartLights } from './StartLights.jsx';
+import { racePhase, isFinalSeconds, isChequered, isLightColor, startLightsOffset } from './f1.js';
+import { StartLights, reducedMotion } from './StartLights.jsx';
 import { playBeep, playMelody } from './alarmSound.js';
 import { AlarmPiano } from './AlarmPiano.jsx';
 import { loadPiano } from './pianoSamples.js';
@@ -247,12 +247,11 @@ function ClockDisplay({ room, overlay }) {
   const { timer, appearance } = room.state;
   const now = useClock(room.clock, timer.startedAt !== null || timer.mode === 'clock');
   const [flash, setFlash] = useState(false);
-  const [lightsRun, setLightsRun] = useState(0);
-  const previousTimer = useRef(undefined);
-  useEffect(() => {
-    if (shouldStartLights(previousTimer.current, timer)) setLightsRun(n => n + 1);
-    previousTimer.current = timer;
-  }, [timer]);
+  // Işıklar yalnız "silahlanmış" startedAt için gösterilir: gördüğümüz startedAt en az 200 ms ileride ise.
+  // Devam ettirmede startedAt ≈ now olduğundan silahlanmaz.
+  const armedStart = useRef(null);
+  const syncedNow = performance.now() + room.clock.current.offset;
+  if (timer.startedAt !== null && timer.startedAt - syncedNow >= 200) armedStart.current = timer.startedAt;
   const [audioEnabled, setAudioEnabled] = useState(false);
   const audio = useRef(null);
   const seen = useRef(new Set());
@@ -341,8 +340,9 @@ function ClockDisplay({ room, overlay }) {
   const lightBg = !chroma && appearance.output !== 'transparent' && isLightColor(background);
   const viewerClass = ['viewer', overlay && 'mini-viewer', flash && 'flash', chroma && 'out-chroma', lightBg && 'light-bg', phase && `phase-${phase}`,
     isFinalSeconds(timer, now) && 'final', isChequered(timer, now) && 'chequered'].filter(Boolean).join(' ');
+  const lightsOffset = armedStart.current === timer.startedAt && !reducedMotion() ? startLightsOffset(timer, now) : null;
   const screen = <main className={viewerClass} style={{ '--viewer-bg': background, '--viewer-fg': appearance.fg || fg }}>
-    <StartLights run={lightsRun}/>
+    {lightsOffset !== null && <StartLights startedAt={timer.startedAt} offset={lightsOffset}/>}
     <div className="viewer-content">
       <div className="viewer-digits" style={{ '--digits': formatTimer(timer, now).length }}>{formatTimer(timer, now)}</div>
       {appearance.progress && timer.mode !== 'clock' && <progress aria-label="Zamanlayıcı ilerlemesi" max={timer.duration} value={timerValue(timer, now)}/>}

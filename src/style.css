@@ -126,9 +126,10 @@ dialog::backdrop{background:#050506d9}
 .viewer.out-chroma.chequered .viewer-content{color:#fff}
 @keyframes flag-in{from{opacity:0}to{opacity:.22}}
 .start-lights{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:min(2.2vw,14px);padding:8px 12px;background:#0b0b0d;border:1px solid #ffffff2e;border-radius:4px;z-index:5;pointer-events:none}
-.start-lights span{width:min(5.5vw,26px);aspect-ratio:1;border-radius:50%;background:#2a0508;animation:light-on calc(var(--off,1200ms) - var(--i) * 200ms) linear both;animation-delay:calc(var(--i) * 200ms)}
+.start-lights span{width:min(5.5vw,26px);aspect-ratio:1;border-radius:50%;background:#2a0508;animation:light-on calc(var(--lead) - var(--i) * 200ms) linear both,light-go var(--green-ms) linear;animation-delay:calc(var(--i) * 200ms - var(--elapsed)),calc(var(--lead) - var(--elapsed))}
 .mini-viewer .start-lights{top:6px;padding:4px 7px;gap:6px}
 .mini-viewer .start-lights span{width:12px}
+@keyframes light-go{0%,100%{background:var(--green);box-shadow:0 0 14px var(--green)}}
 @keyframes light-on{0%{background:#2a0508;box-shadow:none}1%,99%{background:var(--accent);box-shadow:0 0 14px var(--accent)}100%{background:#2a0508;box-shadow:none}}
 @media(prefers-reduced-motion:reduce){.viewer.chequered .viewer-content::before{animation:none}}
 @media(max-width:760px){.features{grid-template-columns:1fr 1fr}.controller-grid{grid-template-columns:1fr}.hero{padding-top:42px}}
