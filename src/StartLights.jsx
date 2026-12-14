@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 
-const SHOW_MS = 1500;
+// Işıklar OFF_MS'de birlikte söner (CSS bu değeri --off ile okur); bileşen biraz sonra kendini gizler.
+const OFF_MS = 1200;
+const SHOW_MS = OFF_MS + 300;
 
 function reducedMotion() {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -18,7 +20,7 @@ export function StartLights({ run }) {
   }, [run]);
 
   if (visibleRun === 0) return null;
-  return <div className="start-lights" key={visibleRun} aria-hidden="true">
+  return <div className="start-lights" key={visibleRun} aria-hidden="true" style={{ '--off': `${OFF_MS}ms` }}>
     {[0, 1, 2, 3, 4].map(i => <span key={i} style={{ '--i': i }}/>)}
   </div>;
 }
