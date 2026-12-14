@@ -1,4 +1,5 @@
-/*
+/*!
+ * @license
 Source: https://github.com/bacinger/f1-circuits (MIT License)
 
 MIT License

@@ -126,7 +126,7 @@ function Demo() {
     <div className="demo-pane demo-view">
       <div className="demo-label"><Eye size={16}/> İzleyici <span className="live"><i/> Canlı</span></div>
       <div className="demo-digits">{digits}</div>
-      <RaceTrack timer={timer} now={now} label="Kalan süre"/>
+      <RaceTrack timer={timer} now={now} label="Geçen süre"/>
     </div>
   </div>;
 }
