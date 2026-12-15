@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { createPortal } from 'react-dom';
 import {
   ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clipboard, Eye,
-  ListOrdered, Maximize, MessageSquare, Monitor, Music, Pause, Play, Plus,
+  ArrowRight, ListOrdered, Maximize, MessageSquare, Monitor, Music, Pause, Play, Plus,
   RotateCcw, Share2, SlidersHorizontal, Timer, Trash2, Volume2, X,
 } from 'lucide-react';
 import QRCode from 'qrcode';
@@ -15,9 +15,11 @@ import { racePhase, isFinalSeconds, isChequered, isLightColor, startLightsOffset
 import { StartLights, reducedMotion } from './StartLights.jsx';
 import { playBeep, playMelody } from './alarmSound.js';
 import RaceTrack from './RaceTrack.jsx';
+import SplatTrack from './SplatTrack.jsx';
 import { AlarmPiano } from './AlarmPiano.jsx';
 import { loadPiano } from './pianoSamples.js';
 import './style.css';
+import './modern.css';
 
 const themeNames = ['Gece', 'Lavanta', 'Kar', 'Mercan', 'Okyanus', 'Orman', 'Kehribar', 'Neon', 'Arduvaz', 'Gece mavisi', 'Pembe'];
 const tokenKey = id => 'sharetimer:controller:' + id;
@@ -67,11 +69,16 @@ async function createRoom(proKey = '') {
   location.assign('/controller/' + room.id);
 }
 
+function F1Mark() {
+  return <svg className="f1-mark" viewBox="0 0 54 20" width="44" height="16" aria-hidden="true">
+    <path d="M12 2H37L32 8H15L11 18H2L12 2Z" fill="#e10600"/>
+    <path d="M18 11H31L26 18H13L18 11Z" fill="#e10600"/>
+    <path d="M40 2H52L41 18H31L40 2Z" fill="#e10600"/>
+  </svg>;
+}
+
 function Brand() {
-  return <a className="brand" href="/">
-    <span className="brand-mark" aria-hidden="true"><i/><i/><i/></span>
-    ShareTimer
-  </a>;
+  return <a className="brand" href="/"><F1Mark/><span>ShareTimer</span></a>;
 }
 
 function Modal({ title, close, children }) {
@@ -79,7 +86,7 @@ function Modal({ title, close, children }) {
   useEffect(() => { dialog.current.showModal(); }, []);
   return <dialog ref={dialog} onCancel={close} onClick={event => { if (event.target === dialog.current) close(); }}>
     <div className="dialog-body">
-      <div className="section-head"><h2>{title}</h2><button className="icon" aria-label="Kapat" onClick={close}><X size={16} strokeWidth={1.5}/></button></div>
+      <div className="section-head"><h2>{title}</h2><button className="icon" aria-label="Kapat" onClick={close}><X size={16} strokeWidth={1.75}/></button></div>
       {children}
     </div>
   </dialog>;
@@ -108,82 +115,53 @@ function JoinForm({ initial = '', autoFocus = true }) {
   </form>;
 }
 
-const previewSteps = [
-  { id: 'open', name: 'Açılış ve karşılama', duration: 300_000 },
-  { id: 'talk', name: 'Ana konuşma', duration: 1_200_000 },
-  { id: 'qa', name: 'Soru ve cevap', duration: 600_000 },
+const gpPresets = [
+  { id: 'jp', country: 'Suzuka', subtitle: 'Ana etkinlik ve konferans', range: '60 dk · tam oturum', duration: 60 * 60_000, flag: 'jp' },
+  { id: 'it', country: 'Monza', subtitle: 'Hızlı sunum sayacı', range: '5 dk · kısa tur', duration: 5 * 60_000, flag: 'it' },
+  { id: 'bh', country: 'Sakhir', subtitle: 'Lightning talk', range: '15 dk · tek konuşma', duration: 15 * 60_000, flag: 'bh' },
+  { id: 'gb', country: 'Silverstone', subtitle: 'Panel ve yayın akışı', range: '30 dk · canlı yayın', duration: 30 * 60_000, flag: 'gb' },
+  { id: 'be', country: 'Spa', subtitle: 'Atölye ve oturum', range: '45 dk · uzun etap', duration: 45 * 60_000, flag: 'be' },
+  { id: 'mc', country: 'Monaco', subtitle: 'Maraton yayın', range: '120 dk · tam yayın', duration: 120 * 60_000, flag: 'mc' },
 ];
 
-function StagePreview() {
-  const [active, setActive] = useState(0);
-  const [timer, setTimer] = useState({ mode: 'down', duration: 300_000, value: 300_000, startedAt: null });
-  const now = useClock(null, timer.startedAt !== null);
-  const value = timerValue(timer, now);
-  const running = timer.startedAt !== null && value > 0;
-  const phase = racePhase(timer, now);
-  const digits = formatTimer(timer, now);
-
-  function toggle() {
-    const time = Date.now();
-    setTimer({
-      ...timer,
-      value: running ? timerValue(timer, time) : value || timer.duration,
-      startedAt: running ? null : time,
-    });
-  }
-
-  function selectStep(index) {
-    const step = previewSteps[index];
-    setActive(index);
-    setTimer({ mode: 'down', duration: step.duration, value: step.duration, startedAt: null });
-  }
-
-  return <div className="stage-preview">
-    <div className="preview-head">
-      <span className="preview-room">Oda <b>482910</b></span>
-      <span className="status ok"><i/>Bağlı · 12 ms</span>
-    </div>
-    <div className={'preview-screen' + (phase ? ' phase-' + phase : '')}>
-      <RaceTrack timer={timer} now={now} label="Sahne önizleme ilerlemesi">
-        <div className="preview-digits">{digits}</div>
-      </RaceTrack>
-      <div className="preview-bar">
-        <span className="preview-step-label">{previewSteps[active].name}</span>
-        <div className="button-row">
-          <button type="button" className="primary compact-btn" onClick={toggle}>
-            {running ? <Pause size={16} strokeWidth={1.5}/> : <Play size={16} strokeWidth={1.5}/>}
-            {running ? 'Duraklat' : 'Önizlemeyi başlat'}
-          </button>
-          <button type="button" className="icon compact-btn" aria-label="Sıfırla" onClick={() => setTimer({ ...timer, startedAt: null, value: timer.duration })}>
-            <RotateCcw size={16} strokeWidth={1.5}/>
-          </button>
-        </div>
-      </div>
-    </div>
-    <div className="preview-rundown" role="group" aria-label="Örnek akış adımları">
-      {previewSteps.map((step, index) => <button
-        key={step.id}
-        type="button"
-        className={'preview-row ' + stepState(index, active)}
-        aria-pressed={active === index}
-        onClick={() => selectStep(index)}>
-        <span className="mono-num">{String(index + 1).padStart(2, '0')}</span>
-        <span className="step-dot" aria-hidden="true"/>
-        <span className="preview-row-name">{step.name}</span>
-        <span className="mono-num">{formatTimer({ mode: 'down', value: step.duration, startedAt: null }, 0)}</span>
-      </button>)}
-    </div>
-  </div>;
-}
+const heroRundown = [
+  ['01', 'etap', 'Açılış', '05:00', 5 * 60_000],
+  ['02', 'etap', 'Konuşma 1', '20:00', 20 * 60_000],
+  ['03', 'etap', 'Konuşma 2', '30:00', 30 * 60_000],
+  ['04', 'etap', 'Soru-cevap', '15:00', 15 * 60_000],
+  ['05', 'etap', 'Ana oturum', '60:00', 60 * 60_000],
+];
 
 const savedAt = new Intl.DateTimeFormat('tr', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
+function FlagBadge({ kind, large = false }) {
+  return <span className={'gp-flag flag-' + kind + (large ? ' large' : '')} aria-hidden="true"/>;
+}
+
+function SiteNav({ links, children }) {
+  return <header className="site-nav">
+    <div className="wrap nav-inner">
+      <Brand/>
+      <nav className="nav-links" aria-label="Ana menü">{links}</nav>
+      <div className="nav-actions">{children}</div>
+    </div>
+  </header>;
+}
+
 function Landing() {
   const [join, setJoin] = useState(false);
+  const [proModal, setProModal] = useState(false);
   const [proKey, setProKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [rooms, setRooms] = useState(savedRooms);
+  const [selectedGp, setSelectedGp] = useState(0);
+  const [hoverGp, setHoverGp] = useState(null);
+  const [activeStage, setActiveStage] = useState(1);
+  const [timer, setTimer] = useState({ mode: 'down', duration: 60 * 60_000, value: 42 * 60_000 + 18_000, startedAt: null });
+  const now = useClock(null, timer.startedAt !== null);
+  const value = timerValue(timer, now);
+  const running = timer.startedAt !== null && value > 0;
 
   async function create(accessKey = '') {
     setBusy(true);
@@ -196,6 +174,29 @@ function Landing() {
     }
   }
 
+  function togglePreview() {
+    const time = Date.now();
+    setTimer({
+      ...timer,
+      value: running ? timerValue(timer, time) : value || timer.duration,
+      startedAt: running ? null : time,
+    });
+  }
+
+  function pickPreset(index) {
+    const preset = gpPresets[index];
+    setSelectedGp(index);
+    setTimer({ mode: 'down', duration: preset.duration, value: Math.round(preset.duration * 0.72), startedAt: Date.now() });
+  }
+
+  function pickStage(index) {
+    const [, , , , ms] = heroRundown[index];
+    setActiveStage(index);
+    const match = gpPresets.findIndex(item => item.duration === ms);
+    if (match !== -1) setSelectedGp(match);
+    setTimer({ mode: 'down', duration: ms, value: ms, startedAt: Date.now() });
+  }
+
   function forget(id) {
     const next = rooms.filter(room => room.id !== id);
     storeRooms(next);
@@ -203,84 +204,175 @@ function Landing() {
   }
 
   return <>
-    <header className="top-shell">
-      <div className="wrap top">
-        <Brand/>
-        <nav className="top-nav" aria-label="Ana menü">
-          <a className="nav-link" href="#ozellikler">Özellikler</a>
-          <button type="button" className="nav-link" onClick={() => setJoin(true)}>Kod ile katıl</button>
-          <button type="button" className="primary nav-btn" disabled={busy} onClick={() => create()}>Zamanlayıcı oluştur</button>
+    <SiteNav links={<>
+      <a href="#pist">Pist</a>
+      <a href="#ozellikler">Özellikler</a>
+      <a href="#katil">Katıl</a>
+      <a href="#platformlar">Yayın</a>
+    </>}>
+      <button type="button" className="ghost-btn" onClick={() => setJoin(true)}>Odaya katıl</button>
+      <button type="button" className="primary" disabled={busy} onClick={() => create()}>Oluştur</button>
+    </SiteNav>
+
+    <main>
+      <section className="hero" id="pist">
+        <div className="hero-scene">
+          <SplatTrack timer={timer} now={now} previewDuration={hoverGp === null ? undefined : gpPresets[hoverGp].duration} label="Pist üzerinde canlı önizleme"/>
+        </div>
+        <div className="wrap hero-grid">
+          <div className="hero-copy">
+            <p className="pill"><span className="live-dot" aria-hidden="true"/>Canlı senkron etkinlik sayacı</p>
+            <h1>Her ekranda<br/>aynı saniye.</h1>
+            <p className="lede">Sunumları, canlı yayınları ve konuşmacıları tek bağlantıyla eşzamanlı tutun. Kayıt ya da kurulum gerekmez.</p>
+            <div className="hero-actions">
+              <button type="button" className="primary lg" disabled={busy} onClick={() => create()}>
+                {busy ? 'Oda açılıyor…' : 'Zamanlayıcı oluştur'}<ArrowRight size={18} strokeWidth={2}/>
+              </button>
+              <button type="button" className="lg" onClick={() => setJoin(true)}>Odaya katıl</button>
+            </div>
+            {error && <p role="alert" className="error">{error}</p>}
+          </div>
+          <button type="button" className="hero-hud" onClick={togglePreview} aria-label={running ? 'Önizlemeyi duraklat' : 'Önizlemeyi başlat'}>
+            <span className="hud-time">{formatTimer(timer, now)}</span>
+            <span className="hud-action">{running ? <Pause size={14} strokeWidth={2}/> : <Play size={14} strokeWidth={2}/>}{running ? 'Duraklat' : 'Canlı önizle'}</span>
+          </button>
+        </div>
+
+        <div className="wrap">
+          <div className="dock">
+            <div className="dock-tracks" role="group" aria-label="Pist seçimi" onPointerLeave={() => setHoverGp(null)} onBlur={() => setHoverGp(null)}>
+              {gpPresets.map((item, index) => <button key={item.id} type="button" className="gp-chip" aria-pressed={index === selectedGp} onPointerEnter={() => setHoverGp(index)} onFocus={() => setHoverGp(index)} onClick={() => pickPreset(index)}>
+                <FlagBadge kind={item.flag}/>
+                <span><b>{item.country}</b><small>{item.range}</small></span>
+              </button>)}
+            </div>
+            <ol className="dock-stages" aria-label="Örnek etkinlik akışı">
+              {heroRundown.map(([no, tag, title, dur], index) => <li key={no} className={index === activeStage ? 'active' : index < activeStage ? 'done' : ''}>
+                <button type="button" onClick={() => pickStage(index)}>
+                  <span className="st-no">{no} {tag}</span>
+                  <span className="st-dot" aria-hidden="true"/>
+                  <span className="st-name">{title}</span>
+                  <span className="st-dur">{dur}</span>
+                </button>
+              </li>)}
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section className="wrap facts" aria-label="Öne çıkanlar">
+        <div><b>6 haneli kod</b><span>Anında giriş</span></div>
+        <div><b>OBS çıkışı</b><span>Şeffaf ve yeşil perde</span></div>
+        <div><b>5 ışıklı kalkış</b><span>F1 sekansı</span></div>
+        <div><b>12 nota alarm</b><span>Gerçek piyano</span></div>
+      </section>
+
+      <section className="wrap section" id="ozellikler" aria-labelledby="box-title">
+        <header className="section-title">
+          <h2 id="box-title">Sahne kontrolü</h2>
+          <p>Konuşmacı ve reji, aynı saniyede.</p>
+        </header>
+        <div className="bento">
+          <article className="card bento-lead">
+            <div className="f1-visual-card" aria-hidden="true">
+              <div className="f1-lights-demo">
+                <span className="lit"/><span className="lit"/><span className="lit"/><span className="lit"/><span/>
+              </div>
+              <div className="f1-visual-readout">00:04:58</div>
+              <div className="f1-visual-cue">Son konuşmacı sahneye hazır olsun</div>
+            </div>
+            <h3>Beş ışıklı kalkış ve anlık sahne mesajlarıyla tüm ekibi aynı saniyede kilitleyin.</h3>
+            <p>Konuşmacı ve reji arasında sıfır karmaşa.</p>
+          </article>
+          <article className="card">
+            <div className="f1-mini-graphic obs-graphic" aria-hidden="true"><span>OBS</span><b>chroma / alpha</b></div>
+            <p>İzleyici adresini OBS Browser Source olarak ekleyin; şeffaf katman veya yeşil perde çıkışıyla yayına doğrudan bindirin.</p>
+          </article>
+          <article className="card">
+            <div className="f1-mini-graphic piano-graphic" aria-hidden="true"><i/><i/><i className="acc"/><i/><i/><i className="acc"/><i/></div>
+            <p>Süre bittiğinde tüm izleyicilerde aynı anda çalan 12 notalık Salamander Grand Piano melodisi oluşturun.</p>
+          </article>
+          <article className="card card-row">
+            <div className="f1-mini-badge" aria-hidden="true"><Monitor size={22} strokeWidth={1.75}/><span>PiP</span></div>
+            <p>Mini sayaç penceresini diğer uygulamaların üstüne sabitleyin; sekme kapansa bile süre göz önünde kalsın.</p>
+          </article>
+          <article className="card card-row">
+            <div className="f1-mini-badge" aria-hidden="true"><ListOrdered size={22} strokeWidth={1.75}/><span>Akış</span></div>
+            <p>Oturum sırasını önceden dizin; bir konuşma bittiğinde sıradaki sayaç otomatik olarak başlasın.</p>
+          </article>
+        </div>
+      </section>
+
+      <section className="wrap section" id="katil" aria-labelledby="insiders-title">
+        <header className="section-title">
+          <h2 id="insiders-title">Hızlı giriş</h2>
+          <p>Kodla katılın, son odanıza dönün ya da sohbetten başlatın.</p>
+        </header>
+        <div className="join-grid">
+          <div className="card">
+            <h3>6 haneli kod ile katıl</h3>
+            <p className="f1-card-note">Yöneticinin paylaştığı kodu girerek izleyici ekranını açın.</p>
+            <JoinForm autoFocus={false}/>
+          </div>
+
+          <div className="card">
+            <h3>Son odalarım</h3>
+            {rooms.length > 0 ? <ul className="f1-saved-list">
+              {rooms.slice(0, 4).map(room => <li key={room.id}>
+                <a href={'/controller/' + room.id}>
+                  <strong>Oda {room.code}</strong>
+                  <small>{savedAt.format(room.at)}</small>
+                </a>
+                <button type="button" className="icon ghost-btn" aria-label={'Oda ' + room.code + ' kaydını kaldır'} onClick={() => forget(room.id)}>
+                  <X size={16} strokeWidth={1.75}/>
+                </button>
+              </li>)}
+            </ul> : <div className="f1-empty-rooms">
+              <p className="f1-card-note">Bu tarayıcıda henüz kayıtlı oda yok. Tek tıkla yeni bir kontrol masası açın.</p>
+              <button type="button" className="primary" disabled={busy} onClick={() => create()}>Yeni oda oluştur</button>
+            </div>}
+          </div>
+
+          <div className="card">
+            <h3>Stoat bot ve sesli kanal</h3>
+            <p className="f1-card-note">Sohbet kanalında komutla oda açın, sesli kanalda kalan süreyi canlı görün.</p>
+            <div className="f1-cmd-list">
+              <code>!timer 15m</code>
+              <code>!timer start</code>
+              <code>!timer join</code>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer className="site-footer" id="platformlar">
+      <div className="wrap footer-inner">
+        <div className="footer-brand">
+          <Brand/>
+          <p>Uyumlu platformlar</p>
+          <ul aria-label="Uyumlu yayın platformları">
+            <li>OBS Studio</li><li>Zoom</li><li>Google Meet</li><li>YouTube Live</li><li>Stoat Chat</li>
+          </ul>
+        </div>
+        <nav className="footer-links" aria-label="Alt menü">
+          <button type="button" onClick={() => create()} disabled={busy}>Zamanlayıcı oluştur</button>
+          <button type="button" onClick={() => setJoin(true)}>Odaya katıl</button>
+          <a href="#pist">Pist telemetrisi</a>
+          <a href="#ozellikler">Sahne kontrolü</a>
+          <a href="#katil">Stoat komutları</a>
+          <button type="button" onClick={() => setProModal(true)}>Pro erişimi</button>
         </nav>
       </div>
-    </header>
-    <main className="wrap landing">
-      <section className="hero-split">
-        <div className="hero-copy">
-          <div className="hero-kicker"><span className="sig-dot" aria-hidden="true"/>Kayıt gerektirmeyen canlı senkron</div>
-          <h1>Her ekranda aynı saniyeyi gösteren sahne sayacı</h1>
-          <p className="hero-sub">Odayı açın, bağlantıyı veya altı haneli kodu paylaşın. Konuşmacı, reji ve yayın ekranları hesap açmadan aynı anda akar</p>
-          <div className="hero-actions">
-            <button className="primary hero-btn" disabled={busy} onClick={() => create()}>Zamanlayıcı oluştur</button>
-            <button className="hero-btn" onClick={() => setJoin(true)}>Kod ile katıl</button>
-          </div>
-          {error && <p role="alert" className="error">{error}</p>}
-        </div>
-        <div className="hero-visual" aria-label="Etkileşimli sahne önizlemesi">
-          <StagePreview/>
-        </div>
-      </section>
+    </footer>
 
-      {rooms.length > 0 && <section className="recent-section" aria-labelledby="recent-heading">
-        <div className="section-bar">
-          <h2 id="recent-heading">Son odalar</h2>
-          <span className="muted-meta">Bu tarayıcıda oluşturuldu</span>
-        </div>
-        <ul className="recent-grid">
-          {rooms.slice(0, 6).map(room => <li key={room.id}>
-            <a href={'/controller/' + room.id}>
-              <span className="recent-code">Oda <b>{room.code}</b></span>
-              <span className="recent-date">{savedAt.format(room.at)}</span>
-            </a>
-            <button type="button" className="icon ghost-btn" aria-label={'Oda ' + room.code + ' kaydını sil'} onClick={() => forget(room.id)}>
-              <X size={16} strokeWidth={1.5}/>
-            </button>
-          </li>)}
-        </ul>
-      </section>}
-
-      <section className="bento-features" id="ozellikler" aria-label="Özellikler">
-        <article className="feature-card feature-wide">
-          <h2>Yayın ve sahne çıkışları</h2>
-          <p>İzleyici adresini OBS içine şeffaf katman veya yeşil perde olarak ekleyin ya da diğer pencerelerin üstünde duran mini sayacı açın. Konuşmacıya gönderdiğiniz anlık sahne mesajları ve flaş uyarıları gecikmeden ekrana düşer</p>
-          <div className="compat-row" aria-label="Uyumlu ortamlar">
-            <span>OBS Studio</span><span>Zoom</span><span>Google Meet</span><span>YouTube Live</span><span>Stoat</span>
-          </div>
-        </article>
-        <article className="feature-card">
-          <h2>Kalkış ışıkları ve pist</h2>
-          <p>Geri sayım başlarken 1,2 saniyelik beşli ışık sekansı tüm ekranları aynı başlangıç anına kilitler ve süreye göre seçilen 12 pistte ilerlemeyi gösterir</p>
-        </article>
-        <article className="feature-card">
-          <h2>12 notalık piyano alarmı</h2>
-          <p>Süre bittiğinde tüm izleyicilerde aynı anda çalan uyarıyı gerçek Salamander Grand Piano kayıtları üzerinden kendi melodinizle kaydedin</p>
-        </article>
-      </section>
-
-      <footer className="site-footer">
-        <Brand/>
-        <div className="footer-actions">
-          <button type="button" className="nav-link" onClick={() => setJoin(true)}>Kod ile katıl</button>
-          <details className="pro-disclosure">
-            <summary>Pro erişimi</summary>
-            <form className="pro-popover stack" onSubmit={event => { event.preventDefault(); create(proKey); }}>
-              <label>Pro anahtarı<input type="password" required value={proKey} onChange={event => setProKey(event.target.value)}/></label>
-              <button className="primary" disabled={busy}>Pro oda oluştur</button>
-            </form>
-          </details>
-        </div>
-      </footer>
-    </main>
     {join && <Modal title="Odaya katıl" close={() => setJoin(false)}><JoinForm/></Modal>}
+    {proModal && <Modal title="Pro erişimi" close={() => setProModal(false)}>
+      <form className="stack" onSubmit={event => { event.preventDefault(); create(proKey); }}>
+        <label>Pro erişim anahtarı<input type="password" required value={proKey} onChange={event => setProKey(event.target.value)}/></label>
+        <button className="primary" disabled={busy}>Pro oda oluştur</button>
+      </form>
+    </Modal>}
   </>;
 }
 
@@ -308,23 +400,23 @@ function MobileHome() {
     <header className="app-bar"><Brand/></header>
     <main className="app-content stack">
       <section className="app-card app-hero">
-        <h1>Yeni sahne sayacı</h1>
-        <p className="muted">Odayı açın ve altı haneli kodu paylaşın. Tüm ekranlar aynı anda akar</p>
-        <button className="primary big" disabled={busy} onClick={() => create()}><Plus size={16} strokeWidth={1.5}/> Zamanlayıcı oluştur</button>
+        <h1>YENİ ZAMANLAYICI</h1>
+        <p className="muted">Odayı açın, altı haneli kodu paylaşın. Tüm ekranlar aynı anda akar.</p>
+        <button className="primary big" disabled={busy} onClick={() => create()}><Plus size={18} strokeWidth={1.75}/> ZAMANLAYICI OLUŞTUR</button>
         {error && <p role="alert" className="error">{error}</p>}
       </section>
       <section className="app-card">
-        <h2 className="app-card-title">Koda katıl</h2>
+        <h2 className="app-card-title">KODA KATIL</h2>
         <JoinForm autoFocus={false}/>
       </section>
       {rooms.length > 0 && <section>
-        <h2 className="list-title">Son odalar</h2>
+        <h2 className="list-title">ODALARIM</h2>
         <ul className="room-list">{rooms.map(room => <li key={room.id}>
           <a href={'/controller/' + room.id}>
-            <span><strong>Oda {room.code}</strong><small>{savedAt.format(room.at)}</small></span>
-            <ChevronRight size={16} strokeWidth={1.5}/>
+            <span><strong>ODA {room.code}</strong><small>{savedAt.format(room.at)}</small></span>
+            <ChevronRight size={18} strokeWidth={1.75}/>
           </a>
-          <button className="icon ghost" aria-label={'Oda ' + room.code + ' listeden kaldır'} onClick={() => forget(room.id)}><X size={16} strokeWidth={1.5}/></button>
+          <button className="icon ghost" aria-label={'Oda ' + room.code + ' listeden kaldır'} onClick={() => forget(room.id)}><X size={16} strokeWidth={1.75}/></button>
         </li>)}</ul>
       </section>}
       <details className="app-pro"><summary>Pro erişimi</summary>
@@ -343,23 +435,21 @@ function Status({ room }) {
 
 function OverlayLink({ id, compact = false, variant }) {
   const href = '/overlay/' + id;
-  const linkOnly = variant === 'link';
-  return <a className={linkOnly ? 'nav-link' : compact ? 'button icon' : 'button'} href={href} target="_blank" rel="noreferrer"
+  const strip = variant === 'strip';
+  return <a className={strip ? undefined : compact ? 'button icon' : 'button'} href={href} target="_blank" rel="noreferrer"
     aria-label="Mini sayaç aç" onClick={event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const popup = window.open(href, '_blank', 'popup,width=420,height=230');
       if (!popup) return;
       popup.opener = null;
       event.preventDefault();
-    }}>{linkOnly ? 'Mini sayaç' : <><Monitor size={16} strokeWidth={1.5}/>{compact ? '' : 'Mini sayaç'}</>}</a>;
+    }}>{strip ? 'Mini sayaç' : <><Monitor size={16} strokeWidth={1.75}/>{compact ? '' : 'Mini sayaç'}</>}</a>;
 }
 
 function ClockDisplay({ room, overlay }) {
   const { timer, appearance } = room.state;
   const now = useClock(room.clock, timer.startedAt !== null || timer.mode === 'clock');
   const [flash, setFlash] = useState(false);
-  // Işıklar yalnız "silahlanmış" startedAt için gösterilir: gördüğümüz startedAt en az 200 ms ileride ise.
-  // Devam ettirmede startedAt ≈ now olduğundan silahlanmaz.
   const armedStart = useRef(null);
   const syncedNow = performance.now() + room.clock.current.offset;
   if (timer.startedAt !== null && timer.startedAt - syncedNow >= 200) armedStart.current = timer.startedAt;
@@ -444,17 +534,18 @@ function ClockDisplay({ room, overlay }) {
       clearTimeout(countdown);
     };
   }, [signal?.at, signal?.kind, endAt, countdownNear, room.clock]);
+
   const [bg, fg] = themes[appearance.theme];
-  const defaultDark = appearance.output === 'normal' && !appearance.bg && appearance.theme === 'gece';
-  const background = appearance.output === 'transparent' ? 'transparent' : appearance.output === 'chroma' ? '#00ff00' : defaultDark ? '#0f1117' : appearance.bg || bg;
+  const f1Default = appearance.output === 'normal' && !appearance.bg && appearance.theme === 'gece';
+  const background = appearance.output === 'transparent' ? 'transparent' : appearance.output === 'chroma' ? '#00ff00' : f1Default ? '#000000' : appearance.bg || bg;
   const phase = racePhase(timer, now);
   const chroma = appearance.output === 'chroma';
   const lightBg = !chroma && appearance.output !== 'transparent' && isLightColor(background);
-  const viewerClass = ['viewer', defaultDark && 'viewer-default', overlay && 'mini-viewer', flash && 'flash', chroma && 'out-chroma', lightBg && 'light-bg', phase && `phase-${phase}`,
+  const viewerClass = ['viewer', f1Default && 'f1-viewer', overlay && 'mini-viewer', flash && 'flash', chroma && 'out-chroma', lightBg && 'light-bg', phase && `phase-${phase}`,
     isFinalSeconds(timer, now) && 'final', isChequered(timer, now) && 'chequered'].filter(Boolean).join(' ');
   const lightsOffset = armedStart.current === timer.startedAt && startLightsOffset(timer, now) !== null && !reducedMotion() ? startLightsOffset(timer, now) : null;
   const digitsEl = <div className="viewer-digits" style={{ '--digits': formatTimer(timer, now).length }}>{formatTimer(timer, now)}</div>;
-  const screen = <main className={viewerClass} style={{ '--viewer-bg': background, '--viewer-fg': appearance.fg || (defaultDark ? '#eef0f5' : fg) }}>
+  const screen = <main className={viewerClass} style={{ '--viewer-bg': background, '--viewer-fg': appearance.fg || (f1Default ? '#ffffff' : fg) }}>
     {lightsOffset !== null && <StartLights key={timer.startedAt} startedAt={timer.startedAt} offset={lightsOffset}/>}
     <div className="viewer-content">
       {appearance.progress && timer.mode !== 'clock' && !overlay ? <RaceTrack timer={timer} now={now} label="Zamanlayıcı ilerlemesi">{digitsEl}</RaceTrack> : <>
@@ -464,14 +555,14 @@ function ClockDisplay({ room, overlay }) {
       {room.state.message && <p role="status" className={room.state.message.large ? 'cue large' : 'cue'}>{room.state.message.text}</p>}
     </div>
     <div className="viewer-bar"><Status room={room}/><div className="button-row">
-      {isApp && <button className="icon" aria-label="Geri" onClick={() => history.length > 1 ? history.back() : location.assign('/')}><ChevronLeft size={16} strokeWidth={1.5}/></button>}
+      {isApp && <button className="icon" aria-label="Geri" onClick={() => history.length > 1 ? history.back() : location.assign('/')}><ChevronLeft size={16} strokeWidth={1.75}/></button>}
       {!overlay && !isApp && <OverlayLink id={room.state.id} compact/>}
-      {overlay && window.documentPictureInPicture && !pip && <button onClick={pinOverlay}><Monitor size={16} strokeWidth={1.5}/> Üstte tut</button>}
-      <button onClick={enableAudio} disabled={audioEnabled}><Volume2 size={16} strokeWidth={1.5}/> {audioEnabled ? 'Ses açık' : 'Sesi aç'}</button>
+      {overlay && window.documentPictureInPicture && !pip && <button onClick={pinOverlay}><Monitor size={16} strokeWidth={1.75}/> Üstte tut</button>}
+      <button onClick={enableAudio} disabled={audioEnabled}><Volume2 size={16} strokeWidth={1.75}/> {audioEnabled ? 'Ses açık' : 'Sesi aç'}</button>
       {!overlay && !isApp && <button className="icon" aria-label="Tam ekran" onClick={() => {
         const change = document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.();
         change?.catch(() => {});
-      }}><Maximize size={16} strokeWidth={1.5}/></button>}
+      }}><Maximize size={16} strokeWidth={1.75}/></button>}
     </div></div>
     {pipError && <p role="alert" className="pip-error">{pipError}</p>}
   </main>;
@@ -503,15 +594,15 @@ function Share({ state, close }) {
       setNotice(document.execCommand('copy') ? 'Bağlantı kopyalandı' : 'Bağlantıyı seçili alandan kopyalayın');
     }
   }
-  return <Modal title="Odayı paylaş" close={close}><div className="share-body">
+  return <Modal title="ODAYI PAYLAŞ" close={close}><div className="share-body">
     {qr && <img src={qr} alt="İzleyici bağlantısı QR kodu" width="180" height="180"/>}
-    <div><span className="muted">Oda kodu</span><div className="room-code">{state.code}</div></div>
+    <div><span className="muted">ODA KODU</span><div className="room-code">{state.code}</div></div>
     <label>İzleyici bağlantısı<input id="viewer-link" value={url} readOnly onFocus={event => event.target.select()}/></label>
     {isApp && <button className="primary" onClick={() => NativeShare.share({
       title: 'ShareTimer', text: 'ShareTimer odasına katıl. Oda kodu: ' + state.code, url,
-    }).catch(() => {})}><Share2 size={16} strokeWidth={1.5}/> Paylaş</button>}
-    <button className={isApp ? '' : 'primary'} onClick={copy}><Clipboard size={16} strokeWidth={1.5}/> Bağlantıyı kopyala</button>
-    {notice && <p role="status" className="muted-meta">{notice}</p>}
+    }).catch(() => {})}><Share2 size={16} strokeWidth={1.75}/> Paylaş</button>}
+    <button className={isApp ? '' : 'primary'} onClick={copy}><Clipboard size={16} strokeWidth={1.75}/> Bağlantıyı kopyala</button>
+    {notice && <p role="status" className="muted">{notice}</p>}
   </div></Modal>;
 }
 
@@ -599,8 +690,8 @@ function TimerControls({ room }) {
   return <Panel title="Zamanlayıcı">
     <EditableTimerDigits key={timer.mode} timer={timer} now={now} send={room.send}/>
     <div className="button-row timer-actions">
-      <button className="primary" disabled={timer.mode === 'clock'} onClick={() => room.send(running ? 'timer:pause' : 'timer:start')}>{running ? <Pause size={16} strokeWidth={1.5}/> : <Play size={16} strokeWidth={1.5}/>} {running ? 'Duraklat' : 'Başlat'}</button>
-      <button onClick={() => room.send('timer:reset')}><RotateCcw size={16} strokeWidth={1.5}/> Sıfırla</button>
+      <button className="primary" disabled={timer.mode === 'clock'} onClick={() => room.send(running ? 'timer:pause' : 'timer:start')}>{running ? <Pause size={16} strokeWidth={1.75}/> : <Play size={16} strokeWidth={1.75}/>} {running ? 'Duraklat' : 'Başlat'}</button>
+      <button onClick={() => room.send('timer:reset')}><RotateCcw size={16} strokeWidth={1.75}/> Sıfırla</button>
     </div>
     <div className="adjust">{[-60, -10, 10, 60].map(delta => <button key={delta} disabled={timer.mode === 'clock'} onClick={() => room.send('timer:adjust', { delta: delta * 1000 })}>{delta < 0 ? '−' : '+'}{Math.abs(delta) === 60 ? '1 dk' : '10 sn'}</button>)}</div>
     <form className="inline-form duration-form" key={timer.mode + timer.duration} onSubmit={event => {
@@ -623,7 +714,7 @@ function CueControls({ room }) {
   const [flash, setFlash] = useState(false);
   return <Panel title="Canlı mesaj">
     <form className="stack" onSubmit={event => { event.preventDefault(); room.send('message:send', { text, large, flash }); }}>
-      <label>İzleyici mesajı<textarea maxLength={200} placeholder="Örn. Son konuşmacı hazır olsun" value={text} onChange={event => setText(event.target.value)}/></label>
+      <label>İzleyici mesajı<textarea maxLength={200} placeholder="Örn. Son konuşmacı sahneye hazır olsun" value={text} onChange={event => setText(event.target.value)}/></label>
       <div className="button-row"><label className="check"><input type="checkbox" checked={large} onChange={event => setLarge(event.target.checked)}/> Büyük metin</label><label className="check"><input type="checkbox" checked={flash} onChange={event => setFlash(event.target.checked)}/> Ekran flaşı ve ses</label></div>
       <div className="button-row"><button className="primary" disabled={!text.trim() && !flash}>Gönder</button><button type="button" onClick={() => { setText(''); room.send('message:send', { text: '' }); }}>Temizle</button></div>
     </form>
@@ -640,7 +731,7 @@ function Appearance({ room }) {
     <label>Arka plan<input type="color" value={draft.bg || bg} onChange={event => update('bg', event.target.value)}/></label>
     <label>Yazı<input type="color" value={draft.fg || fg} onChange={event => update('fg', event.target.value)}/></label></div>
     <label>Çıkış<select value={draft.output} onChange={event => update('output', event.target.value)}><option value="normal">Normal</option><option value="transparent">OBS · Şeffaf</option><option value="chroma">OBS · Yeşil perde</option></select></label>
-    <label className="check"><input type="checkbox" checked={draft.progress} onChange={event => update('progress', event.target.checked)}/> Pist ve ilerleme göstergesi</label>
+    <label className="check"><input type="checkbox" checked={draft.progress} onChange={event => update('progress', event.target.checked)}/> Pist ve ilerleme haritası</label>
     <button>Görünümü uygula</button>
   </form></Panel>;
 }
@@ -648,9 +739,9 @@ function Appearance({ room }) {
 function Rundown({ room }) {
   const { rundown, plan, activeItem } = room.state;
   const activeIndex = rundown.findIndex(item => item.id === activeItem);
-  return <Panel title="Zamanlayıcı sırası">
-    {rundown.length === 0 && <p className="muted">Akış için süre adımları ekleyin</p>}
-    {rundown.length > 0 && <button className="primary rundown-start" onClick={() => room.send('rundown:start')}><Play size={16} strokeWidth={1.5}/> Sırayı başlat</button>}
+  return <Panel title="Oturum sırası">
+    {rundown.length === 0 && <p className="muted">Etkinlik akışı için süre etapları ekleyin</p>}
+    {rundown.length > 0 && <button className="primary rundown-start" onClick={() => room.send('rundown:start')}><Play size={16} strokeWidth={1.75}/> Sırayı başlat</button>}
     {rundown.length > 0 && <ul className="rundown">
       {rundown.map((item, index) => <li key={item.id} aria-current={activeItem === item.id ? 'step' : undefined} className={'step ' + stepState(index, activeIndex)}>
         <span className="step-no">{String(index + 1).padStart(2, '0')}</span>
@@ -661,9 +752,9 @@ function Rundown({ room }) {
         </div>
         <div className="button-row">
           <button className="compact-btn" onClick={() => room.send('rundown:select', { id: item.id, start: plan === 'pro' })}>{plan === 'pro' ? 'Başlat' : 'Yükle'}</button>
-          <button className="icon compact-btn" disabled={index === 0} aria-label="Yukarı taşı" onClick={() => room.send('rundown:move', { id: item.id, direction: -1 })}><ChevronUp size={16} strokeWidth={1.5}/></button>
-          <button className="icon compact-btn" disabled={index === rundown.length - 1} aria-label="Aşağı taşı" onClick={() => room.send('rundown:move', { id: item.id, direction: 1 })}><ChevronDown size={16} strokeWidth={1.5}/></button>
-          <button className="icon compact-btn" aria-label="Sil" onClick={() => room.send('rundown:remove', { id: item.id })}><Trash2 size={16} strokeWidth={1.5}/></button>
+          <button className="icon compact-btn" disabled={index === 0} aria-label="Yukarı taşı" onClick={() => room.send('rundown:move', { id: item.id, direction: -1 })}><ChevronUp size={16} strokeWidth={1.75}/></button>
+          <button className="icon compact-btn" disabled={index === rundown.length - 1} aria-label="Aşağı taşı" onClick={() => room.send('rundown:move', { id: item.id, direction: 1 })}><ChevronDown size={16} strokeWidth={1.75}/></button>
+          <button className="icon compact-btn" aria-label="Sil" onClick={() => room.send('rundown:remove', { id: item.id })}><Trash2 size={16} strokeWidth={1.75}/></button>
         </div>
       </li>)}
     </ul>}
@@ -676,9 +767,9 @@ function Rundown({ room }) {
       room.send('rundown:add', { name: data.get('name'), duration });
       form.reset();
     }}>
-      <label>Başlık<input name="name" placeholder="Açılış konuşması" maxLength={80} required/></label>
+      <label>Etap adı<input name="name" placeholder="Açılış konuşması" maxLength={80} required/></label>
       <DurationFields duration={300_000}/>
-      <button><Plus size={16} strokeWidth={1.5}/> Ekle</button>
+      <button><Plus size={16} strokeWidth={1.75}/> Ekle</button>
     </form>
   </Panel>;
 }
@@ -686,23 +777,25 @@ function Rundown({ room }) {
 function Controller({ room }) {
   const [share, setShare] = useState(false);
   return <>
-    <header className="top-shell">
-      <div className="app-wrap top">
-        <div className="ctl-context">
-          <Brand/>
-          <span className="top-sep" aria-hidden="true"/>
-          <span className="ctl-room">Oda <b>{room.state.code}</b></span>
-          {room.state.plan === 'pro' && <span className="plan-tag">Pro</span>}
-          <Status room={room}/>
+    <SiteNav links={<>
+      <a href="/">Ana sayfa</a>
+      <a href={'/viewer/' + room.state.id} target="_blank" rel="noreferrer">İzleyici</a>
+      <OverlayLink id={room.state.id} variant="strip"/>
+    </>}>
+      <button type="button" className="primary" onClick={() => setShare(true)}><Share2 size={16} strokeWidth={1.75}/> Paylaş</button>
+    </SiteNav>
+
+    <main className="wrap workspace">
+      <header className="ctl-head">
+        <div>
+          <p className="pill"><span className="live-dot" aria-hidden="true"/>{room.state.plan === 'pro' ? 'Pro plan' : 'Canlı senkron'}</p>
+          <h1>Oda {room.state.code}</h1>
         </div>
-        <nav className="top-nav" aria-label="Oda bağlantıları">
-          <a className="nav-link" href={'/viewer/' + room.state.id} target="_blank" rel="noreferrer">İzleyici</a>
-          <OverlayLink id={room.state.id} variant="link"/>
-          <button type="button" className="primary nav-btn" onClick={() => setShare(true)}><Share2 size={16} strokeWidth={1.5}/> Paylaş</button>
-        </nav>
-      </div>
-    </header>
-    <main className="app-wrap workspace">
+        <div className="ctl-meta">
+          <Status room={room}/>
+          <button type="button" onClick={() => setShare(true)}>QR ve kod</button>
+        </div>
+      </header>
       {room.error && <p role="alert" className="error">{room.error}</p>}
       {room.controller ? <fieldset disabled={!room.online} className="controller-grid">
         <div className="stack"><TimerControls room={room}/><Rundown room={room}/></div>
@@ -734,10 +827,10 @@ function MobileController({ room }) {
   };
   return <div className="app-screen has-tabs">
     <header className="app-bar">
-      <a className="button icon ghost" href="/" aria-label="Ana sayfa"><ChevronLeft size={18} strokeWidth={1.5}/></a>
-      <div className="app-title"><strong>Oda {code}</strong><Status room={room}/></div>
-      <a className="button icon ghost" href={'/viewer/' + id} aria-label="İzleyici ekranı"><Eye size={18} strokeWidth={1.5}/></a>
-      <button className="icon ghost" aria-label="Paylaş" onClick={() => setShare(true)}><Share2 size={18} strokeWidth={1.5}/></button>
+      <a className="button icon ghost" href="/" aria-label="Ana sayfa"><ChevronLeft size={20} strokeWidth={1.75}/></a>
+      <div className="app-title"><strong>ODA {code}</strong><Status room={room}/></div>
+      <a className="button icon ghost" href={'/viewer/' + id} aria-label="İzleyici ekranı"><Eye size={18} strokeWidth={1.75}/></a>
+      <button className="icon ghost" aria-label="Paylaş" onClick={() => setShare(true)}><Share2 size={18} strokeWidth={1.75}/></button>
     </header>
     <main className="app-content">
       {room.error && <p role="alert" className="error">{room.error}</p>}
@@ -747,7 +840,7 @@ function MobileController({ room }) {
     </main>
     {room.controller && <nav className="tab-bar" aria-label="Kontrol bölümleri">
       {appTabs.map(([key, Icon, label]) => <button key={key} aria-current={tab === key ? 'page' : undefined} onClick={() => setTab(key)}>
-        <Icon size={18} strokeWidth={1.5}/><span>{label}</span>
+        <Icon size={18} strokeWidth={1.75}/><span>{label}</span>
       </button>)}
     </nav>}
     {share && <Share state={room.state} close={() => setShare(false)}/>}
@@ -758,7 +851,7 @@ function RoomPage({ id, control, overlay }) {
   const room = useRoom(id, control ? localStorage.getItem(tokenKey(id)) : undefined);
   if (room.state && control) return isApp ? <MobileController room={room}/> : <Controller room={room}/>;
   if (room.state) return <ClockDisplay room={room} overlay={overlay}/>;
-  return <main className="center"><Brand/><p role="status" className="muted">{room.error || 'Odaya bağlanılıyor'}</p></main>;
+  return <main className="center"><Brand/><p role="status" className="muted">{room.error || 'Odaya bağlanılıyor…'}</p></main>;
 }
 
 function OpenCode({ code }) {
@@ -770,7 +863,7 @@ function OpenCode({ code }) {
     }).catch(failure => { if (alive) setError(failure.message); });
     return () => { alive = false; };
   }, [code]);
-  return <main className="center"><Brand/><p role="status" className="muted">{error || 'Oda açılıyor'}</p>{error && <JoinForm initial={code}/>}</main>;
+  return <main className="center"><Brand/><p role="status" className="muted">{error || 'Oda açılıyor…'}</p>{error && <JoinForm initial={code}/>}</main>;
 }
 
 const path = location.pathname.split('/').filter(Boolean);
