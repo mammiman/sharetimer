@@ -1247,3 +1247,36 @@ button,
 
 
 
+
+/* İzleyici: pist altında akış şeridi */
+.stage-progress { display: grid; gap: 20px; --stage: var(--green); }
+.stage-progress .race-track svg { max-height: 48vh; }
+.time-panel { justify-self: center; min-width: min(92%, 420px); padding: 14px 36px 0; border-radius: 10px; overflow: hidden; background: color-mix(in srgb, var(--viewer-fg, #fff) 9%, transparent); }
+.time-panel::after { content: ''; display: block; height: 6px; margin: 14px -36px 0; background: var(--stage); }
+.viewer .time-panel .viewer-digits { font-size: min(12vh, calc(120vw / var(--digits))); }
+.viewer.out-chroma .time-panel, .viewer.out-transparent .time-panel { background: #0b0b0d; }
+.stage-bar { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; width: min(92%, 1180px); margin: 0 auto; padding: 0; text-align: left; }
+.stage-bar li { display: grid; gap: 4px; align-content: start; min-width: 0; color: color-mix(in srgb, var(--viewer-fg, #fff) 48%, transparent); }
+.stage-bar li.active { color: var(--viewer-fg, #fff); }
+.stage-line { height: 6px; margin-bottom: 6px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--viewer-fg, #fff) 18%, transparent); }
+.stage-line i { display: block; height: 100%; background: var(--stage, var(--green)); transform-origin: left; }
+.stage-bar li.done i { opacity: 0.45; }
+.viewer.phase-yellow .stage-progress { --stage: var(--yellow); }
+.viewer.phase-red .stage-progress { --stage: var(--accent); }
+.viewer.out-chroma .stage-progress { --stage: var(--viewer-fg); }
+.viewer.out-chroma .stage-bar li { color: var(--viewer-fg); }
+.stage-name { font-weight: 700; font-size: clamp(0.75rem, 1.5vw, 1.05rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stage-dur { font-family: var(--mono); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .stage-bar li:not(.active) .stage-name, .stage-bar li:not(.active) .stage-dur { display: none; }
+  .stage-bar { grid-auto-columns: auto; grid-template-columns: none; }
+  .stage-bar li.active { min-width: 45vw; }
+  .stage-bar li:only-child { min-width: 0; }
+}
+
+.segment-clock { display: block; }
+.segment-clock svg { display: block; width: 4.8em; height: 1em; margin: 0 auto; fill: currentColor; }
+.segment-clock .off { opacity: 0.09; }
+.viewer.out-chroma .segment-clock .off, .viewer.out-transparent .segment-clock .off { opacity: 0; }
+.hud-time.segment-clock svg, .f1-visual-readout.segment-clock svg { margin: 0; overflow: visible; }
+.hud-time svg { filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.8)); }

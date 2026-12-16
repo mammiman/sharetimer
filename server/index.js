@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import { createStoatHandler, startStoatBot } from './stoat.js';
 import { MAX_MS, START_LEAD_MS, timerValue, themes } from '../shared/timer.js';
+import { CIRCUITS } from '../src/circuits.js';
 import { validNotes } from '../shared/alarm.js';
 
 const app = express();
@@ -36,7 +37,7 @@ function createRoom(duration = 300_000, plan = 'free') {
     id, code, plan,
     revision: 0, timer: initialTimer('down', duration), message: null, signal: null,
     appearance: { theme: 'gece', bg: '', fg: '', progress: true, output: 'normal' },
-    rundown: [], activeItem: null, alarm: { notes: [] },
+    rundown: [], activeItem: null, alarm: { notes: [] }, circuit: '',
   };
   rooms.set(id, { controllerToken, state, touchedAt: Date.now(), timeout: null });
   codes.set(code, id);
@@ -166,6 +167,10 @@ const commands = {
     if (!Object.hasOwn(themes, theme) || !color(bg) || !color(fg) || typeof progress !== 'boolean' ||
         !['normal', 'chroma', 'transparent'].includes(output)) throw Error('Geçersiz görünüm.');
     state.appearance = { theme, bg, fg, progress, output };
+  },
+  'circuit:set'(state, data) {
+    if (data.id !== '' && !CIRCUITS.some(circuit => circuit.id === data.id)) throw Error('Geçersiz parkur.');
+    state.circuit = data.id;
   },
   'alarm:update'(state, data) {
     if (!validNotes(data.notes)) throw Error('Geçersiz alarm melodisi.');

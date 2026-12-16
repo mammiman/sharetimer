@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stepState, isChequered, isFinalSeconds, isLightColor, racePhase, startLightsOffset, GREEN_MS } from '../src/f1.js';
+import { stageWindow, stepState, isChequered, isFinalSeconds, isLightColor, racePhase, startLightsOffset, GREEN_MS } from '../src/f1.js';
 import { START_LEAD_MS } from '../shared/timer.js';
 
 const down = (value, startedAt = null, duration = 100_000) => ({ mode: 'down', duration, value, startedAt });
@@ -55,4 +55,12 @@ test('stepState marks rundown steps', () => {
   assert.equal(stepState(2, 1), 'upcoming');
   assert.equal(stepState(0, -1), 'upcoming');
   assert.equal(stepState(3, -1), 'upcoming');
+});
+
+test('stageWindow keeps the active step visible', () => {
+  assert.deepEqual(stageWindow(3, 2), [0, 3]);
+  assert.deepEqual(stageWindow(12, -1), [0, 5]);
+  assert.deepEqual(stageWindow(12, 6), [5, 10]);
+  assert.deepEqual(stageWindow(12, 11), [7, 12]);
+  assert.deepEqual(stageWindow(0, -1), [0, 0]);
 });

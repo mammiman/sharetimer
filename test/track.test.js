@@ -11,8 +11,14 @@ test('pickCircuit follows the duration bands', () => {
   assert.equal(pickCircuit(60 * 60_000).id, 'jp-1962');
   assert.equal(pickCircuit(100 * 3_600_000).id, 'sg-2008');
 });
+test('pickCircuit honours a chosen circuit', () => {
+  assert.equal(pickCircuit(60_000, 'tr-2005').id, 'tr-2005');
+  assert.equal(pickCircuit(60_000, '').id, 'at-1969');
+  assert.equal(pickCircuit(60_000, 'yok').id, 'at-1969');
+});
 test('CIRCUITS data is well formed', () => {
-  assert.equal(CIRCUITS.length, 12);
+  assert.equal(CIRCUITS.length, 40);
+  assert.equal(new Set(CIRCUITS.map(c => c.id)).size, 40);
   for (const c of CIRCUITS) {
     assert.ok(c.pts.length > 50);
     assert.ok(c.pts.every(([x, y]) => Number.isInteger(x) && x >= 0 && x <= 1000 && y >= 0 && y <= c.h));

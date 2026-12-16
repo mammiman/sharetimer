@@ -6,6 +6,14 @@ const SELECTED = [
   ['at-1969', 'SPIELBERG'], ['it-1922', 'MONZA'], ['br-1940', 'INTERLAGOS'], ['bh-2002', 'SAKHIR'],
   ['hu-1986', 'BUDAPEST'], ['gb-1948', 'SILVERSTONE'], ['be-1925', 'SPA'], ['jp-1962', 'SUZUKA'],
   ['us-2012', 'AUSTIN'], ['mc-1929', 'MONACO'], ['az-2016', 'BAKU'], ['sg-2008', 'SİNGAPUR'],
+  // Süreye göre otomatik seçim ilk 12'yi kullanır; aşağıdakiler yalnızca elle seçilir. Sona ekleyin.
+  ['au-1953', 'MELBOURNE'], ['cn-2004', 'ŞANGHAY'], ['es-1991', 'BARSELONA'], ['ca-1978', 'MONTREAL'],
+  ['fr-1969', 'LE CASTELLET'], ['de-1932', 'HOCKENHEIM'], ['ru-2014', 'SOÇİ'], ['mx-1962', 'MEKSİKO'],
+  ['ae-2009', 'YAS MARINA'], ['it-1953', 'IMOLA'], ['de-1927', 'NÜRBURGRING'], ['pt-2008', 'PORTİMÃO'],
+  ['it-1914', 'MUGELLO'], ['my-1999', 'SEPANG'], ['tr-2005', 'İSTANBUL'], ['nl-1948', 'ZANDVOORT'],
+  ['fr-1960', 'MAGNY-COURS'], ['pt-1972', 'ESTORIL'], ['br-1977', 'JACAREPAGUÁ'], ['sa-2021', 'CİDDE'],
+  ['us-2022', 'MIAMI'], ['qa-2004', 'LUSAIL'], ['es-2026', 'MADRID'], ['us-2023', 'LAS VEGAS'],
+  ['us-1909', 'INDIANAPOLIS'], ['ar-1952', 'BUENOS AIRES'], ['za-1961', 'KYALAMI'], ['us-1956', 'WATKINS GLEN'],
 ];
 
 const MIT = `Source: https://github.com/bacinger/f1-circuits (MIT License)

@@ -14,7 +14,9 @@ import { useClock, useRoom } from './useRoom.js';
 import { racePhase, isFinalSeconds, isChequered, isLightColor, startLightsOffset, stepState } from './f1.js';
 import { StartLights, reducedMotion } from './StartLights.jsx';
 import { playBeep, playMelody } from './alarmSound.js';
-import RaceTrack from './RaceTrack.jsx';
+import StageProgress from './StageProgress.jsx';
+import SegmentClock from './SegmentClock.jsx';
+import { CIRCUITS } from './circuits.js';
 import SplatTrack from './SplatTrack.jsx';
 import { AlarmPiano } from './AlarmPiano.jsx';
 import { loadPiano } from './pianoSamples.js';
@@ -233,7 +235,7 @@ function Landing() {
             {error && <p role="alert" className="error">{error}</p>}
           </div>
           <button type="button" className="hero-hud" onClick={togglePreview} aria-label={running ? 'Önizlemeyi duraklat' : 'Önizlemeyi başlat'}>
-            <span className="hud-time">{formatTimer(timer, now)}</span>
+            <SegmentClock className="hud-time" text={formatTimer(timer, now)}/>
             <span className="hud-action">{running ? <Pause size={14} strokeWidth={2}/> : <Play size={14} strokeWidth={2}/>}{running ? 'Duraklat' : 'Canlı önizle'}</span>
           </button>
         </div>
@@ -278,7 +280,7 @@ function Landing() {
               <div className="f1-lights-demo">
                 <span className="lit"/><span className="lit"/><span className="lit"/><span className="lit"/><span/>
               </div>
-              <div className="f1-visual-readout">00:04:58</div>
+              <SegmentClock className="f1-visual-readout" text="00:04:58"/>
               <div className="f1-visual-cue">Son konuşmacı sahneye hazır olsun</div>
             </div>
             <h3>Beş ışıklı kalkış ve anlık sahne mesajlarıyla tüm ekibi aynı saniyede kilitleyin.</h3>
@@ -541,14 +543,14 @@ function ClockDisplay({ room, overlay }) {
   const phase = racePhase(timer, now);
   const chroma = appearance.output === 'chroma';
   const lightBg = !chroma && appearance.output !== 'transparent' && isLightColor(background);
-  const viewerClass = ['viewer', f1Default && 'f1-viewer', overlay && 'mini-viewer', flash && 'flash', chroma && 'out-chroma', lightBg && 'light-bg', phase && `phase-${phase}`,
+  const viewerClass = ['viewer', f1Default && 'f1-viewer', overlay && 'mini-viewer', flash && 'flash', chroma && 'out-chroma', appearance.output === 'transparent' && 'out-transparent', lightBg && 'light-bg', phase && `phase-${phase}`,
     isFinalSeconds(timer, now) && 'final', isChequered(timer, now) && 'chequered'].filter(Boolean).join(' ');
   const lightsOffset = armedStart.current === timer.startedAt && startLightsOffset(timer, now) !== null && !reducedMotion() ? startLightsOffset(timer, now) : null;
-  const digitsEl = <div className="viewer-digits" style={{ '--digits': formatTimer(timer, now).length }}>{formatTimer(timer, now)}</div>;
+  const digitsEl = <SegmentClock text={formatTimer(timer, now)}/>;
   const screen = <main className={viewerClass} style={{ '--viewer-bg': background, '--viewer-fg': appearance.fg || (f1Default ? '#ffffff' : fg) }}>
     {lightsOffset !== null && <StartLights key={timer.startedAt} startedAt={timer.startedAt} offset={lightsOffset}/>}
     <div className="viewer-content">
-      {appearance.progress && timer.mode !== 'clock' && !overlay ? <RaceTrack timer={timer} now={now} label="Zamanlayıcı ilerlemesi">{digitsEl}</RaceTrack> : <>
+      {appearance.progress && timer.mode !== 'clock' && !overlay ? <StageProgress timer={timer} now={now} rundown={room.state.rundown} activeItem={room.state.activeItem} circuitId={room.state.circuit}>{digitsEl}</StageProgress> : <>
         {digitsEl}
         {appearance.progress && timer.mode !== 'clock' && <progress aria-label="Zamanlayıcı ilerlemesi" max={timer.duration} value={timerValue(timer, now)}/>}
       </>}
@@ -726,7 +728,10 @@ function Appearance({ room }) {
   const [draft, setDraft] = useState(appearance);
   const [bg, fg] = themes[draft.theme];
   const update = (key, value) => setDraft(previous => ({ ...previous, [key]: value }));
-  return <Panel title="Görünüm"><form className="stack" onSubmit={event => { event.preventDefault(); room.send('appearance:update', draft); }}>
+  return <Panel title="Görünüm"><label>Parkur<select value={room.state.circuit} onChange={event => room.send('circuit:set', { id: event.target.value })}>
+    <option value="">Otomatik (süreye göre)</option>
+    {[...CIRCUITS].sort((a, b) => a.name.localeCompare(b.name, 'tr')).map(circuit => <option key={circuit.id} value={circuit.id}>{circuit.name}</option>)}
+  </select></label><form className="stack" onSubmit={event => { event.preventDefault(); room.send('appearance:update', draft); }}>
     <div className="inline-form"><label>Tema<select value={draft.theme} onChange={event => setDraft({ ...draft, theme: event.target.value, bg: '', fg: '' })}>{Object.keys(themes).map((theme, index) => <option key={theme} value={theme}>{themeNames[index]}</option>)}</select></label>
     <label>Arka plan<input type="color" value={draft.bg || bg} onChange={event => update('bg', event.target.value)}/></label>
     <label>Yazı<input type="color" value={draft.fg || fg} onChange={event => update('fg', event.target.value)}/></label></div>

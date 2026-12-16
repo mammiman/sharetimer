@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import { pickCircuit, trackGeometry, pointAt, travelled } from './track.js';
+import { pickCircuit, smoothGeometry, pointAt, travelled } from './track.js';
 
 // Flat 2D track map: a thick light ribbon with short accent segments. The part already driven shrinks to a thin trace,
 // the accent colour follows the surrounding phase colour (currentColor), the start line is a chequer strip.
@@ -10,12 +10,12 @@ function phaseOf(id) {
   return ((id.charCodeAt(0) * 7 + id.charCodeAt(1) * 3) % 10) / 10;
 }
 
-export default function RaceTrack({ timer, now, label, children }) {
+export default function RaceTrack({ timer, now, label, circuitId, children }) {
   const maskId = useId().replace(/:/g, '');
   const f = travelled(timer, now);
   if (f === null) return null;
-  const circuit = pickCircuit(timer.duration);
-  const g = trackGeometry(circuit);
+  const circuit = pickCircuit(timer.duration, circuitId);
+  const g = smoothGeometry(circuit);
   const [cx, cy] = pointAt(g, f);
   const [x0, y0] = g.pts[0];
   const [x1, y1] = g.pts[1] || [x0 + 1, y0];

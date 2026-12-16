@@ -53,3 +53,9 @@ export function stepState(index, activeIndex) {
   if (index < activeIndex) return 'done';
   return index === activeIndex ? 'active' : 'upcoming';
 }
+
+// Ekranda gösterilecek sıra aralığı [başlangıç, bitiş): aktif adım mümkünse ikinci sırada.
+export function stageWindow(length, activeIndex, size = 5) {
+  const start = Math.max(0, Math.min(activeIndex - 1, length - size));
+  return [start, Math.min(length, start + size)];
+}
