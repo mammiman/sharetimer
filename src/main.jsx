@@ -16,6 +16,7 @@ import { StartLights, reducedMotion } from './StartLights.jsx';
 import { playBeep, playMelody } from './alarmSound.js';
 import StageProgress from './StageProgress.jsx';
 import SegmentClock from './SegmentClock.jsx';
+import UiButton from './UiButton.jsx';
 import { CIRCUITS } from './circuits.js';
 import SplatTrack from './SplatTrack.jsx';
 import { AlarmPiano } from './AlarmPiano.jsx';
@@ -213,7 +214,7 @@ function Landing() {
       <a href="#platformlar">Yayın</a>
     </>}>
       <button type="button" className="ghost-btn" onClick={() => setJoin(true)}>Odaya katıl</button>
-      <button type="button" className="primary" disabled={busy} onClick={() => create()}>Oluştur</button>
+      <UiButton disabled={busy} onClick={() => create()}>Oluştur</UiButton>
     </SiteNav>
 
     <main>
@@ -227,15 +228,15 @@ function Landing() {
             <h1>Her ekranda<br/>aynı saniye.</h1>
             <p className="lede">Sunumları, canlı yayınları ve konuşmacıları tek bağlantıyla eşzamanlı tutun. Kayıt ya da kurulum gerekmez.</p>
             <div className="hero-actions">
-              <button type="button" className="primary lg" disabled={busy} onClick={() => create()}>
+              <UiButton disabled={busy} onClick={() => create()}>
                 {busy ? 'Oda açılıyor…' : 'Zamanlayıcı oluştur'}<ArrowRight size={18} strokeWidth={2}/>
-              </button>
-              <button type="button" className="lg" onClick={() => setJoin(true)}>Odaya katıl</button>
+              </UiButton>
+              <UiButton onClick={() => setJoin(true)}>Odaya katıl</UiButton>
             </div>
             {error && <p role="alert" className="error">{error}</p>}
           </div>
           <button type="button" className="hero-hud" onClick={togglePreview} aria-label={running ? 'Önizlemeyi duraklat' : 'Önizlemeyi başlat'}>
-            <SegmentClock className="hud-time" text={formatTimer(timer, now)}/>
+            <SegmentClock className={`hud-time phase-${racePhase(timer, now)}`} text={formatTimer(timer, now)}/>
             <span className="hud-action">{running ? <Pause size={14} strokeWidth={2}/> : <Play size={14} strokeWidth={2}/>}{running ? 'Duraklat' : 'Canlı önizle'}</span>
           </button>
         </div>
@@ -692,7 +693,7 @@ function TimerControls({ room }) {
   return <Panel title="Zamanlayıcı">
     <EditableTimerDigits key={timer.mode} timer={timer} now={now} send={room.send}/>
     <div className="button-row timer-actions">
-      <button className="primary" disabled={timer.mode === 'clock'} onClick={() => room.send(running ? 'timer:pause' : 'timer:start')}>{running ? <Pause size={16} strokeWidth={1.75}/> : <Play size={16} strokeWidth={1.75}/>} {running ? 'Duraklat' : 'Başlat'}</button>
+      <UiButton disabled={timer.mode === 'clock'} onClick={() => room.send(running ? 'timer:pause' : 'timer:start')}>{running ? <Pause size={16} strokeWidth={1.75}/> : <Play size={16} strokeWidth={1.75}/>} {running ? 'Duraklat' : 'Başlat'}</UiButton>
       <button onClick={() => room.send('timer:reset')}><RotateCcw size={16} strokeWidth={1.75}/> Sıfırla</button>
     </div>
     <div className="adjust">{[-60, -10, 10, 60].map(delta => <button key={delta} disabled={timer.mode === 'clock'} onClick={() => room.send('timer:adjust', { delta: delta * 1000 })}>{delta < 0 ? '−' : '+'}{Math.abs(delta) === 60 ? '1 dk' : '10 sn'}</button>)}</div>
