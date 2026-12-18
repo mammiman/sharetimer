@@ -1,0 +1,38 @@
+/* Sayfa geçişleri ve giriş animasyonları. Hareket azaltma açıksa hiçbiri çalışmaz. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Sayfadan sayfaya (tam yükleme) geçiş: eski sola, yeni sağdan. Desteklemeyen tarayıcı normal açar. */
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root) { animation: page-out 220ms cubic-bezier(0.4, 0, 1, 1) both; }
+  ::view-transition-new(root) { animation: page-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  /* Üst menü iki sayfada da varsa yerinde kalır. */
+  .site-nav { view-transition-name: site-nav; }
+
+  html { scroll-behavior: smooth; }
+
+  /* Oda verisi gelince kontrol ve izleyici ekranı yumuşakça girer. */
+  .workspace, .viewer-content, .app-content > .app-fieldset { animation: rise-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+
+  /* Mobil sekmeler: gidilen yöne göre kayar. */
+  .app-fieldset > div:not([hidden]) { animation: slide-from-right 280ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .app-fieldset[data-dir="back"] > div:not([hidden]) { animation-name: slide-from-left; }
+
+  dialog[open] { animation: rise-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  dialog[open]::backdrop { animation: fade-in 260ms ease-out backwards; }
+
+  /* Ana sayfa bölümleri kaydırdıkça belirir. */
+  @supports (animation-timeline: view()) {
+    .facts, main > .section {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0px entry 220px;
+    }
+  }
+}
+
+@keyframes page-out { to { opacity: 0; translate: -48px 0; } }
+@keyframes page-in { from { opacity: 0; translate: 64px 0; } }
+@keyframes rise-in { from { opacity: 0; translate: 0 16px; } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes slide-from-right { from { opacity: 0; translate: 32px 0; } }
+@keyframes slide-from-left { from { opacity: 0; translate: -32px 0; } }
+@keyframes reveal { from { opacity: 0; translate: 0 40px; } }

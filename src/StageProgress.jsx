@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import RaceTrack from './RaceTrack.jsx';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Track3D from './Track3D.jsx';
 import { travelled } from './track.js';
 import { stageWindow, stepState } from './f1.js';
 import { formatTimer } from '../shared/timer.js';
@@ -7,7 +7,8 @@ import { formatTimer } from '../shared/timer.js';
 // Ekran yenileme hızında akan saat. Alarm zamanlaması useClock'ta kalır (rAF arka planda durur).
 function useFrameNow(now, running) {
   const [frame, setFrame] = useState(now);
-  const offset = now - performance.now();
+  // Fark yalnız `now` değişince ölçülür; her çizimde ölçülürse saat yerinde sayar.
+  const offset = useMemo(() => now - performance.now(), [now]);
   const latest = useRef(offset);
   latest.current = offset;
   useEffect(() => {
@@ -43,10 +44,11 @@ function StageBar({ rundown, activeItem, timer, fraction }) {
   </ol>;
 }
 
-export default function StageProgress({ timer, now, rundown, activeItem, circuitId, children }) {
+export default function StageProgress({ timer, now, rundown, activeItem, circuitId, flat, children }) {
   const frameNow = useFrameNow(now, timer.startedAt !== null);
   return <div className="stage-progress">
-    <RaceTrack timer={timer} now={frameNow} circuitId={circuitId} label="Zamanlayıcı ilerlemesi"/>
+    {/* Zemin, gölge ve parlama yalnız koyu zeminde; yeşil perde, şeffaf ve açık temada sade çizim. */}
+    <Track3D flat={flat} timer={timer} now={frameNow} circuitId={circuitId} label="Zamanlayıcı ilerlemesi"/>
     <div className="time-panel">{children}</div>
     <StageBar rundown={rundown} activeItem={activeItem} timer={timer} fraction={travelled(timer, frameNow) ?? 0}/>
   </div>;

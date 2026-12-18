@@ -1331,3 +1331,16 @@ button.uv-btn.uv-btn:disabled { cursor: default; }
 .uv-btn-text { position: relative; display: inline-flex; align-items: center; gap: 8px; }
 .uv-btn:hover:not(:disabled) .uv-btn-sl { width: calc(100% + 15px); }
 .uv-btn:hover:not(:disabled) .uv-btn-lg::after { background-color: #fff; }
+
+/* İzleyicinin 3D pisti */
+.track3d { width: min(92%, 1180px); margin: 0 auto; --t-road: #f3f3f5; --t-accent: currentColor; }
+.track3d svg { display: block; width: 100%; }
+.track3d > svg { height: 50vh; }
+.track3d.flat { --t-road: var(--viewer-fg, #fff); color: var(--green); }
+.viewer.phase-yellow .track3d.flat { color: var(--yellow); }
+.viewer.phase-red .track3d.flat { color: var(--accent); }
+.viewer.out-chroma .track3d.flat { color: var(--viewer-fg); }
+.track3d-wall { fill: color-mix(in srgb, var(--t-road) 38%, #000); }
+.track3d-edge { fill: none; stroke: color-mix(in srgb, var(--t-road) 75%, #000); stroke-width: 3; stroke-linecap: round; }
+.track3d-shadow { fill: none; stroke: #000; stroke-width: 80; stroke-linejoin: round; opacity: 0.7; filter: blur(14px); }
+.track3d-glow { fill: none; stroke: var(--t-accent); stroke-width: 110; stroke-linejoin: round; opacity: 0.12; filter: blur(30px); }

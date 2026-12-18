@@ -61,3 +61,28 @@ export function smoothGeometry(circuit, passes = 3) {
   }
   return trackGeometry({ id: `${circuit.id}:smooth`, pts });
 }
+
+const crossingCache = new Map();
+
+// Pistin kendi üstünden geçtiği noktalar: [alttaki oran, üstteki oran]. Yolda sonra gelen kol üstten geçer.
+export function crossings(geometry) {
+  const hit = crossingCache.get(geometry);
+  if (hit) return hit;
+  const { pts, cum, total } = geometry;
+  const found = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    for (let j = i + 2; j < pts.length; j++) {
+      const c = pts[j], d = pts[(j + 1) % pts.length];
+      const den = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]);
+      if (!den) continue;
+      const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / den;
+      const s = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / den;
+      if (t >= 0 && t < 1 && s >= 0 && s < 1) {
+        found.push([(cum[i] + t * (cum[i + 1] - cum[i])) / total, (cum[j] + s * (cum[j + 1] - cum[j])) / total]);
+      }
+    }
+  }
+  crossingCache.set(geometry, found);
+  return found;
+}

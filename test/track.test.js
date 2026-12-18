@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pickCircuit, trackGeometry, pointAt, travelled } from '../src/track.js';
+import { pickCircuit, trackGeometry, smoothGeometry, pointAt, travelled, crossings } from '../src/track.js';
 import { CIRCUITS } from '../src/circuits.js';
 
 test('pickCircuit follows the duration bands', () => {
@@ -38,4 +38,11 @@ test('travelled fraction per mode', () => {
   assert.equal(travelled({ mode: 'up', duration: 100_000, value: 500_000, startedAt: null }, 0), 1);
   assert.equal(travelled({ mode: 'clock', duration: 100_000, value: 0, startedAt: null }, 0), null);
   assert.equal(travelled({ mode: 'down', duration: 0, value: 0, startedAt: null }, 0), null);
+});
+
+test('only Suzuka crosses over itself; the later branch goes over', () => {
+  const found = CIRCUITS.filter(circuit => crossings(smoothGeometry(circuit)).length > 0);
+  assert.deepEqual(found.map(circuit => circuit.id), ['jp-1962']);
+  const [[under, over]] = crossings(smoothGeometry(found[0]));
+  assert.ok(under < over);
 });

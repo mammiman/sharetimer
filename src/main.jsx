@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import {
   ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clipboard, Eye,
   ArrowRight, ListOrdered, Maximize, MessageSquare, Monitor, Music, Pause, Play, Plus,
-  RotateCcw, Share2, SlidersHorizontal, Timer, Trash2, Volume2, X,
+  RotateCcw, Share2, SlidersHorizontal, Timer, Trash2, X,
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { Capacitor } from '@capacitor/core';
@@ -23,6 +23,7 @@ import { AlarmPiano } from './AlarmPiano.jsx';
 import { loadPiano } from './pianoSamples.js';
 import './style.css';
 import './modern.css';
+import './motion.css';
 
 const themeNames = ['Gece', 'Lavanta', 'Kar', 'Mercan', 'Okyanus', 'Orman', 'Kehribar', 'Neon', 'Arduvaz', 'Gece mavisi', 'Pembe'];
 const tokenKey = id => 'sharetimer:controller:' + id;
@@ -357,6 +358,7 @@ function Landing() {
           <ul aria-label="Uyumlu yayın platformları">
             <li>OBS Studio</li><li>Zoom</li><li>Google Meet</li><li>YouTube Live</li><li>Stoat Chat</li>
           </ul>
+          <p className="credit">3D araç modeli: <a href="https://github.com/akshaatsingh/Undercut" target="_blank" rel="noreferrer">shunqi</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> (renk değiştirildi, karelere çevrildi)</p>
         </div>
         <nav className="footer-links" aria-label="Alt menü">
           <button type="button" onClick={() => create()} disabled={busy}>Zamanlayıcı oluştur</button>
@@ -456,7 +458,7 @@ function ClockDisplay({ room, overlay }) {
   const armedStart = useRef(null);
   const syncedNow = performance.now() + room.clock.current.offset;
   if (timer.startedAt !== null && timer.startedAt - syncedNow >= 200) armedStart.current = timer.startedAt;
-  const [audioEnabled, setAudioEnabled] = useState(false);
+  const [audioBlocked, setAudioBlocked] = useState(false);
   const audio = useRef(null);
   const seen = useRef(new Set());
   const flashTimeout = useRef(null);
@@ -489,23 +491,30 @@ function ClockDisplay({ room, overlay }) {
     }
   }
 
-  async function enableAudio() {
+  // Ses kendiliğinden açılır. Tarayıcı otomatik sesi engellerse ilk dokunuş ya da tuş yeterlidir.
+  useEffect(() => {
     const AudioConstructor = window.AudioContext || window.webkitAudioContext;
-    if (!AudioConstructor) return;
-    audio.current ??= new AudioConstructor();
-    try {
-      await audio.current.resume();
-      setAudioEnabled(true);
-      loadPiano(audio.current).then(loaded => { pianoSamples.current = loaded; });
-    } catch {
-      setAudioEnabled(false);
-    }
-  }
+    if (!AudioConstructor) return undefined;
+    const context = new AudioConstructor();
+    audio.current = context;
+    const sync = () => setAudioBlocked(context.state !== 'running');
+    const unlock = () => context.resume().then(sync).catch(() => {});
+    const events = ['pointerdown', 'keydown', 'touchend'];
+    events.forEach(name => window.addEventListener(name, unlock));
+    context.addEventListener('statechange', sync);
+    sync();
+    unlock();
+    loadPiano(context).then(loaded => { pianoSamples.current = loaded; });
+    return () => {
+      events.forEach(name => window.removeEventListener(name, unlock));
+      context.removeEventListener('statechange', sync);
+      context.close().catch(() => {});
+    };
+  }, []);
 
   useEffect(() => () => {
     clearTimeout(flashTimeout.current);
     pipWindow.current?.close();
-    audio.current?.close().catch(() => {});
   }, []);
 
   const alarmNotes = useRef([]);
@@ -551,7 +560,7 @@ function ClockDisplay({ room, overlay }) {
   const screen = <main className={viewerClass} style={{ '--viewer-bg': background, '--viewer-fg': appearance.fg || (f1Default ? '#ffffff' : fg) }}>
     {lightsOffset !== null && <StartLights key={timer.startedAt} startedAt={timer.startedAt} offset={lightsOffset}/>}
     <div className="viewer-content">
-      {appearance.progress && timer.mode !== 'clock' && !overlay ? <StageProgress timer={timer} now={now} rundown={room.state.rundown} activeItem={room.state.activeItem} circuitId={room.state.circuit}>{digitsEl}</StageProgress> : <>
+      {appearance.progress && timer.mode !== 'clock' && !overlay ? <StageProgress timer={timer} now={now} rundown={room.state.rundown} activeItem={room.state.activeItem} circuitId={room.state.circuit} flat={appearance.output !== 'normal' || lightBg}>{digitsEl}</StageProgress> : <>
         {digitsEl}
         {appearance.progress && timer.mode !== 'clock' && <progress aria-label="Zamanlayıcı ilerlemesi" max={timer.duration} value={timerValue(timer, now)}/>}
       </>}
@@ -561,7 +570,7 @@ function ClockDisplay({ room, overlay }) {
       {isApp && <button className="icon" aria-label="Geri" onClick={() => history.length > 1 ? history.back() : location.assign('/')}><ChevronLeft size={16} strokeWidth={1.75}/></button>}
       {!overlay && !isApp && <OverlayLink id={room.state.id} compact/>}
       {overlay && window.documentPictureInPicture && !pip && <button onClick={pinOverlay}><Monitor size={16} strokeWidth={1.75}/> Üstte tut</button>}
-      <button onClick={enableAudio} disabled={audioEnabled}><Volume2 size={16} strokeWidth={1.75}/> {audioEnabled ? 'Ses açık' : 'Sesi aç'}</button>
+      {audioBlocked && <span className="muted">Alarm sesi için ekrana bir kez dokunun</span>}
       {!overlay && !isApp && <button className="icon" aria-label="Tam ekran" onClick={() => {
         const change = document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.();
         change?.catch(() => {});
@@ -822,6 +831,12 @@ const appTabs = [
 
 function MobileController({ room }) {
   const [tab, setTab] = useState('timer');
+  const [dir, setDir] = useState('forward');
+  function openTab(next) {
+    const index = key => appTabs.findIndex(item => item[0] === key);
+    setDir(index(next) < index(tab) ? 'back' : 'forward');
+    setTab(next);
+  }
   const [share, setShare] = useState(false);
   const { id, code } = room.state;
   useEffect(() => {
@@ -840,12 +855,12 @@ function MobileController({ room }) {
     </header>
     <main className="app-content">
       {room.error && <p role="alert" className="error">{room.error}</p>}
-      {room.controller ? <fieldset disabled={!room.online} className="app-fieldset">
+      {room.controller ? <fieldset disabled={!room.online} className="app-fieldset" data-dir={dir}>
         {appTabs.map(([key]) => <div key={key} hidden={tab !== key}>{panels[key]}</div>)}
       </fieldset> : <p role="alert" className="error">Bu odayı yönetmek için odayı oluşturduğunuz cihazı kullanın</p>}
     </main>
     {room.controller && <nav className="tab-bar" aria-label="Kontrol bölümleri">
-      {appTabs.map(([key, Icon, label]) => <button key={key} aria-current={tab === key ? 'page' : undefined} onClick={() => setTab(key)}>
+      {appTabs.map(([key, Icon, label]) => <button key={key} aria-current={tab === key ? 'page' : undefined} onClick={() => openTab(key)}>
         <Icon size={18} strokeWidth={1.75}/><span>{label}</span>
       </button>)}
     </nav>}
@@ -877,4 +892,6 @@ let page = <main className="center"><Brand/><p className="muted">Sayfa bulunamad
 if (!path.length) page = isApp ? <MobileHome/> : <Landing/>;
 if (path.length === 2 && ['viewer', 'controller', 'overlay'].includes(path[0])) page = <RoomPage id={path[1]} control={path[0] === 'controller'} overlay={path[0] === 'overlay'}/>;
 if (path.length === 1 && /^\d{6}$/.test(path[0])) page = <OpenCode code={path[0]}/>;
-createRoot(document.getElementById('root')).render(page);
+// Sayfa geçişi boş ekrana denk gelmesin diye ilk çizim senkron yapılır.
+const root = createRoot(document.getElementById('root'));
+flushSync(() => root.render(page));
