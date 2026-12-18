@@ -32,7 +32,8 @@ export const THEMES = {
   'az-2016': [0.25, 0.88, 0.82],
   'sg-2008': [1.0, 0.31, 0.64],
 };
-export const themeOf = circuit => THEMES[circuit.id] || THEMES['jp-1962'];
+// Listede olmayan parkurlar kimliklerine göre aynı paletten bir renk alır.
+export const themeOf = circuit => THEMES[circuit.id] || Object.values(THEMES)[[...circuit.id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % Object.keys(THEMES).length];
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
 const cache = new Map();
@@ -69,7 +70,8 @@ export function buildScene(circuit) {
   const hue = themeOf(circuit);
   const phase = (circuit.id.charCodeAt(0) * 7 + circuit.id.charCodeAt(1) * 3) % 10 / 10;
 
-  const elevation = u => 0.012 * Math.sin(u * Math.PI * 4 + 0.6);
+  const LIFT = 0.032; // the whole ribbon floats above the map plate so it reads as a raised road with side walls
+  const elevation = u => 0.026 * Math.sin(u * Math.PI * 4 + 0.6) + 0.012 * Math.sin(u * Math.PI * 7 + 1.9);
 
   const centre = [];
   for (let i = 0; i < M; i++) {
@@ -118,16 +120,16 @@ export function buildScene(circuit) {
     }
     const grow = near < 0.125 ? 0 : 1;
     const lowered = Math.min(1, Math.max(0, (near - 0.125) / 0.22));
-    const base = park ? 0.003 : (0.03 + 0.15 * tall) * fall;
+    const base = park ? 0.003 : (0.04 + 0.26 * tall) * fall;
     const h = base * grow * (park ? 1 : 0.25 + 0.75 * lowered);
-    const tone = park ? 0 : 0.2 + 0.28 * Math.min(1, base / 0.14) + r0() * 0.05;
+    const tone = park ? 0 : 0.2 + 0.28 * Math.min(1, base / 0.2) + r0() * 0.05;
     const sxz = 0.1;
     for (let a = -1; a <= 1; a++) {
       for (let b = -1; b <= 1; b++) {
         const lx = a * w / 3, lz = b * d / 3;
         const x = cell.x + lx * cy2 - lz * sy2, z = cell.z + lx * sy2 + lz * cy2;
         const core = a === 0 && b === 0;
-        const hc = park ? h : (core && base > 0.1 ? h * 1.3 : h);
+        const hc = park ? h : (core && base > 0.14 ? h * 1.3 : h);
         const g = park ? [0.17, 0.27, 0.2] : [tone * 0.85, tone * 0.87, tone * 0.95];
         const rf = park ? [0.2, 0.31, 0.23] : [Math.min(1, tone + 0.28), Math.min(1, tone + 0.29), Math.min(1, tone + 0.33)];
         add(7, x, hc * 0.5, z, w * sxz, hc * 0.23 + 0.0001, d * sxz, GRID_YAW, g[0], g[1], g[2], 0.85 * grow);
@@ -146,7 +148,7 @@ export function buildScene(circuit) {
     for (const p of centre) {
       const red = accent(p.u);
       const c = red ? hue : [0.96, 0.96, 0.97];
-      add(1, p.x + p.nx * off, p.y + 0.008, p.z + p.nz * off, step * 0.95, 0.003, 0.0085, p.yaw, c[0], c[1], c[2], 0.98, p.u);
+      add(1, p.x + p.nx * off, p.y + LIFT, p.z + p.nz * off, step * 0.95, 0.003, 0.0085, p.yaw, c[0], c[1], c[2], 0.98, p.u);
     }
   };
   ribbon(-0.016);
@@ -154,10 +156,25 @@ export function buildScene(circuit) {
   ribbon(0);
   ribbon(0.016);
 
+  // Cast shadow on the plate, then the dark side walls (inner and outer) and bright kerbs that give the road thickness
+  for (let i = 0; i < M; i += 2) {
+    const p = centre[i];
+    add(0, p.x + 0.02, -0.01, p.z + 0.016, step * 2.2, 0.002, 0.034, p.yaw, 0, 0, 0, 0.55);
+  }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < M; i += 2) {
+      const p = centre[i];
+      const top = p.y + LIFT, half = (top + 0.012) / 2;
+      const shade = side > 0 ? 0.09 : 0.2;
+      add(7, p.x + p.nx * side * 0.0245, top - half, p.z + p.nz * side * 0.0245, step * 1.1, half * 0.5, 0.0022, p.yaw, shade, shade, shade * 1.1, 0.98);
+      add(7, p.x + p.nx * side * 0.0245, top + 0.002, p.z + p.nz * side * 0.0245, step * 1.1, 0.002, 0.0035, p.yaw, 0.8, 0.8, 0.82, 0.95);
+    }
+  }
+
   // Soft white bloom under the ribbon
   for (let i = 0; i < M; i += 2) {
     const p = centre[i];
-    add(5, p.x, p.y + 0.004, p.z, step * 2.2, 0.006, 0.035, p.yaw, 1, 1, 1, 0.09, p.u);
+    add(5, p.x, p.y + LIFT - 0.004, p.z, step * 2.2, 0.006, 0.035, p.yaw, 1, 1, 1, 0.09, p.u);
   }
 
   // Start / finish chequers across the track
@@ -165,7 +182,7 @@ export function buildScene(circuit) {
   for (let i = -5; i <= 5; i++) {
     for (let r = 0; r < 2; r++) {
       const on = (i + r) % 2 === 0;
-      add(8, s.x + s.nx * i * 0.0095 + s.tx * (r - 0.5) * 0.0095, s.y + 0.0105, s.z + s.nz * i * 0.0095 + s.tz * (r - 0.5) * 0.0095, 0.0034, 0.002, 0.0034, s.yaw, on ? 1 : 0.05, on ? 1 : 0.05, on ? 1 : 0.05, 1);
+      add(8, s.x + s.nx * i * 0.0095 + s.tx * (r - 0.5) * 0.0095, s.y + LIFT + 0.0025, s.z + s.nz * i * 0.0095 + s.tz * (r - 0.5) * 0.0095, 0.0034, 0.002, 0.0034, s.yaw, on ? 1 : 0.05, on ? 1 : 0.05, on ? 1 : 0.05, 1);
     }
   }
 

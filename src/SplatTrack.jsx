@@ -270,10 +270,10 @@ function SplatCanvas({ timer, now, children, label, previewDuration }) {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const morph = { id: first.id, from: null, to: null, start: 0, active: false, lineStart: first.lineStart };
 
-    const cam = { az: 0.6, pitch: 1.08, drag: false, lastX: 0, lastY: 0 };
+    const cam = { az: 0.6, pitch: 0.82, drag: false, lastX: 0, lastY: 0 };
     let visible = true, raf = 0, frame = 0, lastTs = 0;
     const t0 = performance.now();
-    const fovY = 0.62;
+    const fovY = 0.84;
 
     const onDown = e => { cam.drag = true; cam.lastX = e.clientX; cam.lastY = e.clientY; canvas.current.setPointerCapture?.(e.pointerId); };
     const onMove = e => {
@@ -330,7 +330,7 @@ function SplatCanvas({ timer, now, children, label, previewDuration }) {
       lastTs = ts;
       if (!reduce && !cam.drag) cam.az += 0.028 * dt;
       const aspect = w / h;
-      const dist = 3.7 * Math.max(1, 1.45 / aspect);
+      const dist = 3.1 * Math.max(1, 1.45 / aspect);
       const eye = [
         dist * Math.cos(cam.pitch) * Math.sin(cam.az),
         dist * Math.sin(cam.pitch),
